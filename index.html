@@ -1,0 +1,2905 @@
+```html
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Hui Yi 的圣诞专属扭蛋机 🎄✨</title>
+  <style>
+    /* =========================================================
+       1. 全局变量与华丽圣诞大雪夜背景（零外部依赖，纯原生 CSS）
+       ========================================================= */
+    :root {
+      --red-main: #c83244;
+      --red-dark: #8c1a28;
+      --emerald: #14453a;
+      --cream: #fff9f0;
+      --gold: #f7d983;
+      --gold-dark: #c9922e;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      min-height: 100%;
+    }
+
+    body {
+      min-height: 100dvh;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", Roboto, sans-serif;
+      background:
+        radial-gradient(circle at 50% 10%, rgba(247, 217, 131, 0.16) 0%, transparent 45%),
+        radial-gradient(circle at 18% 72%, rgba(200, 50, 68, 0.2) 0%, transparent 48%),
+        radial-gradient(circle at 84% 68%, rgba(20, 100, 80, 0.36) 0%, transparent 50%),
+        linear-gradient(175deg, #081326 0%, #0d2338 42%, #0b2d2a 76%, #07191a 100%);
+      color: var(--cream);
+      overflow-x: hidden;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      position: relative;
+    }
+
+    /* 梦幻圣诞散景光斑 (Bokeh) */
+    .bokeh-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      overflow: hidden;
+    }
+
+    .bokeh-orb {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(20px);
+      opacity: 0.3;
+      animation: bokehFloat 8s ease-in-out infinite alternate;
+    }
+
+    @keyframes bokehFloat {
+      0% { transform: translate(0, 0) scale(0.92); opacity: 0.2; }
+      100% { transform: translate(14px, -16px) scale(1.12); opacity: 0.42; }
+    }
+
+    /* 多层飘雪 + 星尘 + 烟花画布 */
+    #fx-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    /* 顶部冬青松枝与呼吸闪烁串灯 */
+    .garland-header {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 44px;
+      pointer-events: none;
+      z-index: 15;
+    }
+
+    .fairy-lights {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 38px;
+      display: flex;
+      justify-content: space-around;
+      align-items: flex-start;
+      pointer-events: none;
+      z-index: 16;
+      padding: 0 8px;
+    }
+
+    .light-bulb {
+      width: 11px;
+      height: 16px;
+      border-radius: 50% 50% 50% 50% / 40% 40% 60% 60%;
+      position: relative;
+      margin-top: 9px;
+      animation: twinkle 2.4s infinite ease-in-out alternate;
+    }
+
+    .light-bulb::before {
+      content: '';
+      position: absolute;
+      top: -5px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 6px;
+      height: 5px;
+      background: #203b31;
+      border-radius: 2px;
+    }
+
+    .light-bulb.gold { background: #ffe58f; box-shadow: 0 0 14px 4px rgba(255, 229, 143, 0.85); animation-delay: 0s; }
+    .light-bulb.red { background: #ff7588; box-shadow: 0 0 14px 4px rgba(255, 117, 136, 0.8); animation-delay: 0.55s; }
+    .light-bulb.emerald { background: #7ef0bd; box-shadow: 0 0 14px 4px rgba(126, 240, 189, 0.72); animation-delay: 1.1s; }
+    .light-bulb.amber { background: #ffc278; box-shadow: 0 0 14px 4px rgba(255, 194, 120, 0.82); animation-delay: 1.65s; }
+
+    @keyframes twinkle {
+      0% { opacity: 0.45; transform: scale(0.9); }
+      100% { opacity: 1; transform: scale(1.1); }
+    }
+
+    /* =========================================================
+       2. 顶部栏与音乐控制条
+       ========================================================= */
+    .app-header {
+      position: relative;
+      z-index: 20;
+      width: 100%;
+      max-width: 440px;
+      padding: 36px 16px 6px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .title-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .title-icon {
+      font-size: 26px;
+      line-height: 1;
+      filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.4));
+    }
+
+    .title-main {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: 0.4px;
+      color: #fff7e6;
+      text-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+    }
+
+    .title-sub {
+      margin: 2px 0 0;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--gold);
+    }
+
+    /* 右上角一键重玩按钮 */
+    .reset-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.12);
+      border: 1.5px solid rgba(247, 217, 131, 0.55);
+      color: #fff7e6;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+      transition: transform 0.15s ease, background 0.2s ease, border-color 0.2s ease;
+    }
+
+    .reset-btn:hover {
+      background: rgba(247, 217, 131, 0.22);
+      border-color: var(--gold);
+    }
+
+    .reset-btn:active { transform: scale(0.9); }
+
+    .reset-btn svg {
+      width: 20px;
+      height: 20px;
+      transition: transform 0.55s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .reset-btn.spinning svg {
+      transform: rotate(360deg);
+    }
+
+    /* 顶部精致圣诞音乐控制条 */
+    .music-bar {
+      position: relative;
+      z-index: 20;
+      width: min(416px, 94vw);
+      margin: 2px 0 4px;
+      padding: 6px 10px;
+      border-radius: 999px;
+      background: rgba(10, 28, 42, 0.72);
+      border: 1.5px solid rgba(247, 217, 131, 0.45);
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .music-pill-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 6px 11px;
+      border-radius: 999px;
+      border: 1px solid rgba(247, 217, 131, 0.45);
+      background: rgba(255, 255, 255, 0.1);
+      color: #fff7e6;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: transform 0.14s ease, background 0.2s ease, border-color 0.2s ease;
+    }
+
+    .music-pill-btn:active { transform: scale(0.94); }
+
+    .music-pill-btn.active {
+      background: linear-gradient(135deg, rgba(200, 50, 68, 0.85), rgba(155, 28, 45, 0.9));
+      border-color: var(--gold);
+      color: #ffe8a3;
+      box-shadow: 0 0 12px rgba(247, 217, 131, 0.35);
+    }
+
+    .music-note-icon {
+      display: inline-block;
+      font-size: 13px;
+    }
+
+    .music-pill-btn.active .music-note-icon {
+      animation: noteBounce 0.9s ease-in-out infinite alternate;
+    }
+
+    @keyframes noteBounce {
+      0% { transform: translateY(0) rotate(-10deg) scale(1); }
+      100% { transform: translateY(-3px) rotate(12deg) scale(1.18); }
+    }
+
+    .track-btn {
+      flex: 1;
+      min-width: 0;
+      justify-content: center;
+      background: rgba(20, 69, 58, 0.65);
+      border-color: rgba(126, 240, 189, 0.35);
+      overflow: hidden;
+    }
+
+    .track-name {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .main-container {
+      position: relative;
+      z-index: 10;
+      flex: 1;
+      width: 100%;
+      max-width: 440px;
+      padding: 4px 12px 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .warn-badge {
+      margin: 2px 0 10px;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: #ffe8a3;
+      background: rgba(200, 50, 68, 0.36);
+      border: 1px solid rgba(247, 217, 131, 0.48);
+      padding: 5px 14px;
+      border-radius: 999px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+    }
+
+    /* =========================================================
+       3. 复古红金扭蛋机主体
+       ========================================================= */
+    .machine-stage {
+      position: relative;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      width: min(360px, 95vw);
+    }
+
+    .machine-wrapper {
+      position: relative;
+      z-index: 10;
+      width: min(310px, 88vw);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .machine-wrapper.shaking {
+      animation: machineShake 0.65s ease-in-out;
+    }
+
+    @keyframes machineShake {
+      0%, 100% { transform: translate(0, 0) rotate(0deg); }
+      15% { transform: translate(-4px, -2px) rotate(-1.5deg); }
+      30% { transform: translate(4px, 1px) rotate(1.5deg); }
+      45% { transform: translate(-4px, -1px) rotate(-1.2deg); }
+      60% { transform: translate(3px, 2px) rotate(1.2deg); }
+      75% { transform: translate(-2px, 0) rotate(0.6deg); }
+    }
+
+    /* 小怪兽吐槽气泡 */
+    .speech-bubble {
+      position: absolute;
+      top: -24px;
+      left: 50%;
+      transform: translateX(-50%) scale(0.8);
+      background: var(--cream);
+      color: #5c1f28;
+      font-size: 12.5px;
+      font-weight: 800;
+      padding: 7px 14px;
+      border-radius: 999px;
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.45), 0 0 0 2.5px var(--gold);
+      white-space: nowrap;
+      max-width: 92vw;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      z-index: 35;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.26s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .speech-bubble.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(-10px) scale(1);
+    }
+
+    .speech-bubble::after {
+      content: '';
+      position: absolute;
+      bottom: -7px;
+      left: 50%;
+      transform: translateX(-50%);
+      border-width: 7px 7px 0 7px;
+      border-style: solid;
+      border-color: var(--cream) transparent transparent transparent;
+    }
+
+    /* 顶部红帽 + 金星 */
+    .machine-cap {
+      width: 154px;
+      height: 36px;
+      background: linear-gradient(180deg, #e54d5f 0%, #c83244 60%, #8c1a28 100%);
+      border-radius: 50% 50% 14px 14px / 75% 75% 14px 14px;
+      border: 3px solid var(--gold);
+      position: relative;
+      z-index: 12;
+      margin-bottom: -14px;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.42), inset 0 4px 10px rgba(255, 255, 255, 0.32);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .cap-star {
+      position: absolute;
+      top: -20px;
+      width: 30px;
+      height: 30px;
+      filter: drop-shadow(0 0 10px rgba(255, 224, 130, 0.95));
+      animation: starFloat 3s ease-in-out infinite;
+    }
+
+    @keyframes starFloat {
+      0%, 100% { transform: translateY(0) rotate(-5deg); }
+      50% { transform: translateY(-3px) rotate(5deg); }
+    }
+
+    /* 通透反光玻璃球罩 */
+    .glass-globe {
+      width: 266px;
+      height: 234px;
+      border-radius: 50% 50% 44% 44% / 52% 52% 46% 46%;
+      background:
+        radial-gradient(circle at 50% 65%, rgba(255, 224, 150, 0.25) 0%, rgba(255, 240, 210, 0.1) 48%, rgba(16, 44, 58, 0.3) 100%);
+      border: 4px solid rgba(255, 244, 214, 0.7);
+      box-shadow:
+        inset 0 14px 26px rgba(255, 255, 255, 0.28),
+        inset 0 -22px 30px rgba(247, 217, 131, 0.18),
+        0 14px 36px rgba(0, 0, 0, 0.48),
+        0 0 26px rgba(247, 217, 131, 0.18);
+      position: relative;
+      overflow: hidden;
+      z-index: 10;
+    }
+
+    .glass-glare {
+      position: absolute;
+      top: 14px;
+      left: 22px;
+      width: 54px;
+      height: 106px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.54) 0%, rgba(255, 255, 255, 0) 75%);
+      transform: rotate(22deg);
+      pointer-events: none;
+      z-index: 25;
+    }
+
+    .glass-glare-right {
+      position: absolute;
+      top: 36px;
+      right: 20px;
+      width: 15px;
+      height: 46px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.3);
+      transform: rotate(-18deg);
+      pointer-events: none;
+      z-index: 25;
+    }
+
+    /* 背景彩色小扭蛋 */
+    .mini-capsule {
+      position: absolute;
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      border: 2px solid rgba(255, 255, 255, 0.65);
+      box-shadow: inset -4px -4px 8px rgba(0, 0, 0, 0.18), 0 2px 6px rgba(0, 0, 0, 0.25);
+      pointer-events: none;
+    }
+
+    .mini-capsule::after {
+      content: '';
+      position: absolute;
+      top: 5px;
+      left: 6px;
+      width: 9px;
+      height: 5px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.72);
+      transform: rotate(-30deg);
+    }
+
+    .glass-globe.tumbling .mini-capsule {
+      animation: capsuleTumble 0.65s ease-in-out;
+    }
+
+    @keyframes capsuleTumble {
+      0%, 100% { transform: translateY(0) rotate(0deg); }
+      30% { transform: translateY(-28px) rotate(120deg); }
+      65% { transform: translateY(-10px) rotate(260deg); }
+    }
+
+    /* =========================================================
+       4. 橱窗内 4 只小怪兽 + 咬手互动（无小黄手图案）
+       ========================================================= */
+    .monster-btn {
+      position: absolute;
+      cursor: pointer;
+      z-index: 18;
+      background: transparent;
+      border: none;
+      padding: 0;
+      transform-origin: bottom center;
+      transition: filter 0.2s ease;
+    }
+
+    .monster-btn svg {
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+    }
+
+    .monster-btn:hover {
+      filter: drop-shadow(0 0 10px rgba(255, 232, 163, 0.85));
+    }
+
+    .monster-idle-1 { animation: monsterFloat1 3.1s ease-in-out infinite; }
+    .monster-idle-2 { animation: monsterFloat2 3.5s ease-in-out infinite; }
+    .monster-idle-3 { animation: monsterFloat3 2.9s ease-in-out infinite; }
+    .monster-idle-4 { animation: monsterFloat4 3.3s ease-in-out infinite; }
+
+    @keyframes monsterFloat1 {
+      0%, 100% { transform: translateY(0) scale(1, 1) rotate(-2deg); }
+      50% { transform: translateY(-4px) scale(1.03, 0.97) rotate(2deg); }
+    }
+    @keyframes monsterFloat2 {
+      0%, 100% { transform: translateY(0) rotate(2deg); }
+      50% { transform: translateY(-5px) rotate(-3deg); }
+    }
+    @keyframes monsterFloat3 {
+      0%, 100% { transform: translateY(0) scale(1); }
+      50% { transform: translateY(-4px) scale(1.04); }
+    }
+    @keyframes monsterFloat4 {
+      0%, 100% { transform: translateY(0) rotate(-3deg); }
+      50% { transform: translateY(-3px) rotate(3deg); }
+    }
+
+    .monster-eye {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: blinkEyes 4.2s infinite;
+    }
+    .monster-eye-delay { animation-delay: 1.6s; }
+
+    @keyframes blinkEyes {
+      0%, 92%, 100% { transform: scaleY(1); }
+      96% { transform: scaleY(0.1); }
+    }
+
+    .glass-globe.tumbling .monster-btn {
+      animation: monsterTumble 0.65s ease-in-out !important;
+    }
+
+    @keyframes monsterTumble {
+      0%, 100% { transform: translateY(0) rotate(0deg); }
+      35% { transform: translateY(-28px) rotate(-14deg) scale(1.06); }
+      70% { transform: translateY(-10px) rotate(12deg) scale(0.96); }
+    }
+
+    .monster-face-bite { display: none; }
+
+    .monster-btn.biting {
+      animation: monsterChomp 0.34s cubic-bezier(0.34, 1.56, 0.64, 1) 2 !important;
+      z-index: 22;
+      filter: drop-shadow(0 0 14px rgba(255, 117, 136, 0.95));
+    }
+
+    .monster-btn.biting .monster-face-normal { display: none; }
+    .monster-btn.biting .monster-face-bite { display: block; }
+
+    @keyframes monsterChomp {
+      0%, 100% { transform: translate(0, 0) scale(1); }
+      45% { transform: translate(var(--lunge-x, 0px), var(--lunge-y, -10px)) scale(1.18) rotate(-6deg); }
+      70% { transform: translate(var(--lunge-x, 0px), var(--lunge-y, -6px)) scale(1.08) rotate(5deg); }
+    }
+
+    /* 咬合星星闪光粒子 */
+    .bite-sparkle {
+      position: absolute;
+      pointer-events: none;
+      z-index: 28;
+      font-size: 14px;
+      line-height: 1;
+      animation: biteSparklePop 0.72s ease-out forwards;
+    }
+
+    @keyframes biteSparklePop {
+      0% { opacity: 1; transform: translate(-50%, -50%) scale(0.4); }
+      100% { opacity: 0; transform: translate(calc(-50% + var(--sx, 0px)), calc(-50% + var(--sy, -24px))) scale(1.25) rotate(25deg); }
+    }
+
+    .bite-burst {
+      position: absolute;
+      pointer-events: none;
+      z-index: 29;
+      background: #ffe082;
+      color: #9e1f2d;
+      font-size: 13px;
+      font-weight: 900;
+      padding: 3px 9px;
+      border-radius: 999px;
+      border: 2px solid #9e1f2d;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+      white-space: nowrap;
+      animation: burstPop 1.15s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+    }
+
+    @keyframes burstPop {
+      0% { opacity: 0; transform: translate(-50%, 0) scale(0.4) rotate(-12deg); }
+      20% { opacity: 1; transform: translate(-50%, -20px) scale(1.18) rotate(6deg); }
+      75% { opacity: 1; transform: translate(-50%, -28px) scale(1) rotate(-3deg); }
+      100% { opacity: 0; transform: translate(-50%, -42px) scale(0.85); }
+    }
+
+    /* =========================================================
+       5. 扭蛋机鎏金颈环、红金机身、金属旋钮与出蛋口
+       ========================================================= */
+    .machine-neck {
+      width: 194px;
+      height: 20px;
+      background: linear-gradient(180deg, #ffe599 0%, #d49a35 100%);
+      border-radius: 10px;
+      margin-top: -14px;
+      z-index: 11;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+      border: 2px solid #fff5d6;
+    }
+
+    .machine-body {
+      width: 242px;
+      height: 166px;
+      background: linear-gradient(180deg, #dc3f52 0%, #b52436 62%, #851624 100%);
+      border-radius: 24px 24px 30px 30px;
+      margin-top: -6px;
+      position: relative;
+      z-index: 9;
+      border: 3.5px solid var(--gold);
+      box-shadow:
+        0 18px 36px rgba(0, 0, 0, 0.55),
+        0 0 24px rgba(247, 217, 131, 0.16),
+        inset 0 6px 14px rgba(255, 255, 255, 0.25);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 16px 14px;
+    }
+
+    .body-ribbon {
+      position: absolute;
+      top: -12px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 15;
+    }
+
+    .knob-plate {
+      width: 78px;
+      height: 78px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, #fff9e6 0%, #ecc36b 65%, #b37d24 100%);
+      border: 3px solid #fff9eb;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.4), inset 0 2px 6px rgba(255, 255, 255, 0.75);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      margin-top: 6px;
+      transition: transform 0.15s ease;
+    }
+
+    .knob-plate:active { transform: scale(0.94); }
+
+    .knob-handle {
+      width: 60px;
+      height: 19px;
+      border-radius: 999px;
+      background: linear-gradient(180deg, #ffffff 0%, #f5d98e 50%, #c79030 100%);
+      border: 2px solid #9e6c1c;
+      box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
+      position: relative;
+      transition: transform 0.65s cubic-bezier(0.34, 1.2, 0.64, 1);
+    }
+
+    .knob-handle::after {
+      content: '';
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 13px;
+      height: 13px;
+      border-radius: 50%;
+      background: radial-gradient(circle, #fff 20%, #d49c37 100%);
+      border: 1.5px solid #8a5c14;
+    }
+
+    .knob-handle.spinning { transform: rotate(360deg); }
+
+    .chute-frame {
+      width: 84px;
+      height: 44px;
+      background: #3d0f15;
+      border-radius: 14px 14px 18px 18px;
+      border: 3px solid var(--gold);
+      box-shadow: inset 0 8px 14px rgba(0, 0, 0, 0.78);
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+    }
+
+    .chute-flap {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 13px;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.28), rgba(0, 0, 0, 0.35));
+      border-bottom: 1px solid rgba(255, 255, 255, 0.16);
+    }
+
+    .dropping-capsule {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      position: absolute;
+      bottom: 4px;
+      opacity: 0;
+      transform: translateY(-40px);
+    }
+
+    .dropping-capsule.drop {
+      animation: dropOut 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+    }
+
+    @keyframes dropOut {
+      0% { opacity: 0; transform: translateY(-40px) scale(0.7); }
+      60% { opacity: 1; transform: translateY(2px) scale(1.05); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    /* =========================================================
+       6. 机台正下方：4 个“贪心鬼”神秘礼物盒
+       ========================================================= */
+    .gift-boxes-section {
+      width: min(350px, 94vw);
+      margin-top: 12px;
+      padding: 10px 10px 12px;
+      border-radius: 20px;
+      background: rgba(12, 30, 46, 0.62);
+      border: 1.5px solid rgba(247, 217, 131, 0.38);
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    }
+
+    .gift-section-title {
+      margin: 0 0 8px;
+      font-size: 11.5px;
+      font-weight: 800;
+      text-align: center;
+      color: #ffe8a3;
+      letter-spacing: 0.3px;
+    }
+
+    .gift-boxes-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+    }
+
+    .gift-box-btn {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      background: transparent;
+      border: none;
+      padding: 4px 2px;
+      cursor: pointer;
+      transition: transform 0.2s ease, filter 0.2s ease;
+    }
+
+    .gift-svg {
+      width: 54px;
+      height: 54px;
+      overflow: visible;
+    }
+
+    .gift-box-btn:not(.opened) .gift-svg {
+      animation: giftWobble 2.8s ease-in-out infinite;
+    }
+    .gift-box-btn:nth-child(2):not(.opened) .gift-svg { animation-delay: 0.4s; }
+    .gift-box-btn:nth-child(3):not(.opened) .gift-svg { animation-delay: 0.8s; }
+    .gift-box-btn:nth-child(4):not(.opened) .gift-svg { animation-delay: 1.2s; }
+
+    .gift-box-btn:hover {
+      transform: translateY(-3px) scale(1.04);
+      filter: drop-shadow(0 0 10px rgba(247, 217, 131, 0.65));
+    }
+
+    @keyframes giftWobble {
+      0%, 80%, 100% { transform: rotate(0deg) scale(1); }
+      85% { transform: rotate(-5deg) scale(1.04); }
+      90% { transform: rotate(5deg) scale(1.04); }
+      95% { transform: rotate(-3deg) scale(1.02); }
+    }
+
+    .gift-box-btn.shaking .gift-svg {
+      animation: giftViolentShake 0.42s ease-in-out !important;
+    }
+
+    @keyframes giftViolentShake {
+      0%, 100% { transform: translate(0, 0) rotate(0deg); }
+      20% { transform: translate(-4px, -2px) rotate(-10deg) scale(1.08); }
+      40% { transform: translate(4px, -3px) rotate(10deg) scale(1.1); }
+      60% { transform: translate(-4px, -1px) rotate(-8deg) scale(1.08); }
+      80% { transform: translate(3px, -2px) rotate(8deg) scale(1.06); }
+    }
+
+    .gift-lid {
+      transform-box: fill-box;
+      transform-origin: center bottom;
+      transition: transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .gift-box-btn.opened .gift-lid {
+      transform: translate(10px, -14px) rotate(32deg);
+    }
+
+    .gift-label {
+      margin-top: 4px;
+      font-size: 10px;
+      font-weight: 800;
+      line-height: 1.25;
+      padding: 2px 6px;
+      border-radius: 999px;
+      white-space: nowrap;
+      color: #ffe8a3;
+      background: rgba(255, 255, 255, 0.1);
+    }
+
+    .gift-box-btn.opened .gift-label {
+      background: rgba(255, 117, 136, 0.25);
+      color: #ffd1db;
+      border: 1px solid rgba(255, 117, 136, 0.45);
+    }
+
+    .greedy-achievement {
+      margin-top: 10px;
+      padding: 8px 12px;
+      border-radius: 14px;
+      background: linear-gradient(90deg, rgba(247, 217, 131, 0.22), rgba(255, 117, 136, 0.22));
+      border: 1.5px solid var(--gold);
+      color: #ffe8a3;
+      font-size: 12px;
+      font-weight: 800;
+      text-align: center;
+      box-shadow: 0 4px 14px rgba(247, 217, 131, 0.2);
+    }
+
+    /* =========================================================
+       7. 底部操作按钮与计数器
+       ========================================================= */
+    .controls-area {
+      width: min(320px, 92vw);
+      margin-top: 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .bite-counter {
+      font-size: 12px;
+      font-weight: 700;
+      color: #ffb8c6;
+      background: rgba(200, 50, 68, 0.32);
+      border: 1px solid rgba(255, 117, 136, 0.48);
+      padding: 5px 14px;
+      border-radius: 999px;
+    }
+
+    .btn-spin {
+      width: 100%;
+      padding: 13px 20px;
+      border-radius: 16px;
+      font-size: 16px;
+      font-weight: 900;
+      letter-spacing: 1px;
+      background: linear-gradient(180deg, #ffe699 0%, #f2bc4b 55%, #d69020 100%);
+      color: #5c1e12;
+      border: 2.5px solid #fff8de;
+      box-shadow: 0 5px 0 #945c0e, 0 12px 24px rgba(242, 188, 75, 0.42);
+      cursor: pointer;
+      transition: transform 0.12s ease, box-shadow 0.12s ease;
+    }
+
+    .btn-spin:active:not(:disabled) {
+      transform: translateY(4px);
+      box-shadow: 0 1px 0 #945c0e, 0 4px 12px rgba(242, 188, 75, 0.35);
+    }
+
+    .btn-spin:disabled {
+      opacity: 0.7;
+      cursor: not-allowed;
+    }
+
+    .btn-bag {
+      width: 100%;
+      padding: 10px 16px;
+      border-radius: 16px;
+      background: rgba(20, 69, 58, 0.92);
+      color: var(--cream);
+      border: 2px solid rgba(247, 217, 131, 0.72);
+      font-size: 14px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      cursor: pointer;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.32);
+      transition: transform 0.15s ease;
+    }
+
+    .btn-bag:active { transform: scale(0.97); }
+
+    .bag-count-pill {
+      background: var(--red-main);
+      color: #fff;
+      font-size: 12px;
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+
+    .app-footer {
+      position: relative;
+      z-index: 10;
+      padding: 6px 0 14px;
+      font-size: 11px;
+      font-weight: 600;
+      color: rgba(255, 249, 240, 0.65);
+      letter-spacing: 0.5px;
+    }
+
+    /* =========================================================
+       8. 通用弹窗、拆蛋、鎏金闪卡、礼物袋、贪心鬼惩罚
+       ========================================================= */
+    .hidden { display: none !important; }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(7, 14, 24, 0.84);
+      z-index: 50;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+    }
+
+    .modal-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .big-capsule-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      cursor: pointer;
+      animation: bigCapsuleEntrance 0.42s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    @keyframes bigCapsuleEntrance {
+      0% { transform: scale(0.3) translateY(80px); opacity: 0; }
+      100% { transform: scale(1) translateY(0); opacity: 1; }
+    }
+
+    .big-capsule {
+      width: 136px;
+      height: 136px;
+      border-radius: 50%;
+      position: relative;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.55), 0 0 36px rgba(247, 217, 131, 0.55);
+      animation: capsuleWiggle 1.2s ease-in-out infinite;
+    }
+
+    @keyframes capsuleWiggle {
+      0%, 100% { transform: rotate(-4deg) scale(1); }
+      50% { transform: rotate(4deg) scale(1.05); }
+    }
+
+    .big-capsule-top {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 52%;
+      border-radius: 136px 136px 0 0;
+      border: 4px solid var(--cream);
+      border-bottom: 3px solid rgba(0, 0, 0, 0.2);
+      transition: transform 0.35s ease, opacity 0.35s ease;
+    }
+
+    .big-capsule-bottom {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      width: 100%;
+      height: 50%;
+      background: linear-gradient(180deg, #fffdf8 0%, #f0e4d3 100%);
+      border-radius: 0 0 136px 136px;
+      border: 4px solid var(--cream);
+      border-top: none;
+      transition: transform 0.35s ease, opacity 0.35s ease;
+    }
+
+    .big-capsule.cracking .big-capsule-top {
+      transform: translateY(-40px) rotate(-18deg);
+      opacity: 0;
+    }
+    .big-capsule.cracking .big-capsule-bottom {
+      transform: translateY(40px) rotate(15deg);
+      opacity: 0;
+    }
+
+    .capsule-hint {
+      margin-top: 22px;
+      font-size: 16px;
+      font-weight: 800;
+      color: #ffe8a3;
+      letter-spacing: 1px;
+    }
+
+    .card-stage {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .reward-card {
+      width: min(334px, 90vw);
+      border-radius: 26px;
+      padding: 22px 20px;
+      position: relative;
+      overflow: hidden;
+      text-align: center;
+      animation: cardReveal 0.48s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    @keyframes cardReveal {
+      0% { transform: scale(0.55) rotateY(40deg); opacity: 0; }
+      100% { transform: scale(1) rotateY(0deg); opacity: 1; }
+    }
+
+    .card-tier-N {
+      background: linear-gradient(160deg, #fffaf2 0%, #fcebd6 100%);
+      color: #54282b;
+      border: 3px solid #f0c987;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.48);
+    }
+
+    .card-tier-SR {
+      background: linear-gradient(155deg, #fff6fb 0%, #f6d8eb 50%, #e5d8ff 100%);
+      color: #4a2146;
+      border: 3px solid #e6a8d7;
+      box-shadow: 0 18px 46px rgba(214, 120, 190, 0.42);
+    }
+
+    .card-tier-SSR {
+      background: linear-gradient(145deg, #3f1520 0%, #661c2d 45%, #2b1219 100%);
+      color: #fff6df;
+      border: 3.5px solid var(--gold);
+      box-shadow: 0 0 42px rgba(247, 217, 131, 0.65), 0 22px 48px rgba(0, 0, 0, 0.65);
+    }
+
+    .card-tier-SSR::before {
+      content: '';
+      position: absolute;
+      top: -50%;
+      left: -65%;
+      width: 65%;
+      height: 200%;
+      background: linear-gradient(90deg, transparent, rgba(255, 242, 185, 0.48), transparent);
+      transform: rotate(25deg);
+      animation: ssrShimmer 2.5s infinite ease-in-out;
+      pointer-events: none;
+    }
+
+    @keyframes ssrShimmer {
+      0% { left: -75%; }
+      55%, 100% { left: 135%; }
+    }
+
+    .card-badge {
+      display: inline-block;
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.6px;
+      margin-bottom: 12px;
+    }
+
+    .card-emoji-circle {
+      width: 90px;
+      height: 90px;
+      margin: 0 auto 12px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 46px;
+    }
+
+    .card-title {
+      margin: 0 0 8px;
+      font-size: 20px;
+      font-weight: 900;
+    }
+
+    .card-desc {
+      margin: 0;
+      font-size: 14px;
+      line-height: 1.6;
+      font-weight: 600;
+      opacity: 0.95;
+    }
+
+    .card-tag {
+      display: inline-block;
+      margin-top: 14px;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 12px;
+      border-radius: 999px;
+    }
+
+    .ssr-stamp {
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px solid rgba(247, 217, 131, 0.35);
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--gold);
+    }
+
+    .btn-accept {
+      margin-top: 18px;
+      padding: 12px 34px;
+      border-radius: 999px;
+      border: none;
+      background: var(--cream);
+      color: #5c1e12;
+      font-size: 14px;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
+    }
+
+    .btn-accept:active { transform: scale(0.95); }
+
+    /* 礼物袋弹窗 */
+    .bag-panel {
+      width: min(370px, 94vw);
+      max-height: 84dvh;
+      background: #0f2233;
+      border: 2px solid rgba(247, 217, 131, 0.75);
+      border-radius: 24px;
+      padding: 18px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .bag-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+
+    .bag-title {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 800;
+      color: #fff7e6;
+    }
+
+    .bag-sub {
+      margin: 3px 0 0;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--gold);
+    }
+
+    .close-icon-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      border: none;
+      background: rgba(255, 255, 255, 0.12);
+      color: #fff;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 8px;
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 14px;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--gold), #ff7588);
+      border-radius: 999px;
+      transition: width 0.4s ease;
+    }
+
+    .bag-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      overflow-y: auto;
+      padding-right: 2px;
+    }
+
+    .bag-slot {
+      aspect-ratio: 1 / 1;
+      border-radius: 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 6px;
+      text-align: center;
+    }
+
+    .bag-slot.locked {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      color: rgba(255, 255, 255, 0.35);
+    }
+
+    .bag-slot.owned {
+      cursor: pointer;
+      color: #fff7e6;
+      border-width: 2px;
+      border-style: solid;
+      transition: transform 0.15s ease;
+    }
+
+    .bag-slot.owned:active { transform: scale(0.95); }
+
+    .bag-slot.tier-N { background: #1b3247; border-color: rgba(247, 217, 131, 0.45); }
+    .bag-slot.tier-SR { background: #3d2342; border-color: rgba(230, 168, 215, 0.8); }
+    .bag-slot.tier-SSR { background: linear-gradient(135deg, #4d1724, #291017); border-color: var(--gold); }
+
+    .bag-slot-emoji { font-size: 26px; margin-bottom: 4px; }
+    .bag-slot-name { font-size: 10px; font-weight: 800; line-height: 1.25; }
+
+    .bag-tip {
+      margin: 12px 0 0;
+      font-size: 11px;
+      text-align: center;
+      color: rgba(255, 255, 255, 0.55);
+    }
+
+    /* 贪心鬼惩罚弹窗 */
+    .prank-card {
+      width: min(340px, 92vw);
+      border-radius: 26px;
+      padding: 22px 20px;
+      background: linear-gradient(155deg, #2a1126 0%, #4a1530 50%, #230d1e 100%);
+      color: #fff6f9;
+      border: 3px solid #ff7588;
+      box-shadow: 0 0 38px rgba(255, 117, 136, 0.5), 0 22px 46px rgba(0, 0, 0, 0.65);
+      text-align: center;
+      animation: cardReveal 0.42s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .prank-pill {
+      display: inline-block;
+      padding: 5px 14px;
+      border-radius: 999px;
+      background: #ff4d6a;
+      color: #fff;
+      font-size: 12px;
+      font-weight: 800;
+      margin-bottom: 10px;
+    }
+
+    .prank-tease {
+      margin: 0 0 14px;
+      font-size: 12.5px;
+      line-height: 1.5;
+      color: #ffd6e0;
+      font-weight: 600;
+    }
+
+    .prank-box {
+      border-radius: 18px;
+      background: rgba(0, 0, 0, 0.3);
+      border: 2px solid rgba(247, 217, 131, 0.65);
+      padding: 16px 14px;
+    }
+
+    .prank-emoji { font-size: 48px; margin-bottom: 6px; }
+    .prank-title { margin: 0 0 8px; font-size: 20px; font-weight: 900; color: #ffe58f; }
+    .prank-desc { margin: 0; font-size: 13.5px; line-height: 1.6; color: #fff5f7; font-weight: 600; }
+
+    .btn-prank-ok {
+      margin-top: 16px;
+      width: 100%;
+      padding: 12px 16px;
+      border-radius: 999px;
+      border: 1.5px solid rgba(255, 255, 255, 0.35);
+      background: linear-gradient(90deg, #ff7588, #ff4d6a);
+      color: #fff;
+      font-size: 14px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .btn-prank-ok:active { transform: scale(0.96); }
+  </style>
+</head>
+<body>
+  <!-- 梦幻圣诞散景光斑 -->
+  <div class="bokeh-layer" aria-hidden="true">
+    <div class="bokeh-orb" style="width:140px;height:140px;top:8%;left:6%;background:#f7d983;animation-delay:0s;"></div>
+    <div class="bokeh-orb" style="width:110px;height:110px;top:18%;right:8%;background:#ff7588;animation-delay:1.8s;"></div>
+    <div class="bokeh-orb" style="width:160px;height:160px;bottom:18%;left:10%;background:#26997a;animation-delay:3.2s;"></div>
+    <div class="bokeh-orb" style="width:130px;height:130px;bottom:12%;right:12%;background:#ffcf70;animation-delay:2.4s;"></div>
+  </div>
+
+  <!-- 多层景深飘雪 + 星尘 + 烟花画布 -->
+  <canvas id="fx-canvas"></canvas>
+
+  <!-- 顶部松枝花环与呼吸闪烁圣诞串灯 -->
+  <svg class="garland-header" viewBox="0 0 1200 44" preserveAspectRatio="none" aria-hidden="true">
+    <path d="M0 0 Q150 26 300 10 Q450 26 600 10 Q750 26 900 10 Q1050 26 1200 0 Z" fill="#14453a" opacity="0.9"/>
+    <path d="M0 2 Q150 28 300 12 Q450 28 600 12 Q750 28 900 12 Q1050 28 1200 2" fill="none" stroke="#2d7a63" stroke-width="4" stroke-dasharray="10 6"/>
+    <path d="M0 4 Q150 30 300 14 Q450 30 600 14 Q750 30 900 14 Q1050 30 1200 4" fill="none" stroke="#f7d983" stroke-width="1.5" opacity="0.65"/>
+  </svg>
+
+  <div class="fairy-lights" aria-hidden="true">
+    <div class="light-bulb gold"></div>
+    <div class="light-bulb red"></div>
+    <div class="light-bulb emerald"></div>
+    <div class="light-bulb amber"></div>
+    <div class="light-bulb gold"></div>
+    <div class="light-bulb red"></div>
+    <div class="light-bulb emerald"></div>
+    <div class="light-bulb amber"></div>
+  </div>
+
+  <!-- 顶部标题与一键重玩按钮 -->
+  <header class="app-header">
+    <div class="title-group">
+      <span class="title-icon">🎄</span>
+      <div>
+        <h1 class="title-main">Hui Yi 的圣诞专属扭蛋机</h1>
+        <p class="title-sub">帅大叔的小心意，弄一个超级特别的礼物，快来扭一颗专属圣诞惊喜 ✨</p>
+      </div>
+    </div>
+    <button id="reset-game-btn" class="reset-btn" type="button" aria-label="一键重新开始游戏" title="一键重新开始游戏">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M21 12a9 9 0 1 1-2.64-6.36" />
+        <polyline points="21 3 21 9 15 9" />
+      </svg>
+    </button>
+  </header>
+
+  <!-- 圣诞八音盒音乐控制条 -->
+  <div class="music-bar" role="region" aria-label="圣诞音乐控制">
+    <button id="music-toggle" class="music-pill-btn" type="button" aria-label="开关圣诞音乐">
+      <span class="music-note-icon">🎵</span>
+      <span id="music-status-text">圣诞音乐: 关</span>
+    </button>
+    <button id="track-switch" class="music-pill-btn track-btn" type="button" aria-label="切换圣诞曲目">
+      <span>⏭</span>
+      <span id="track-name" class="track-name">铃儿响叮当</span>
+    </button>
+  </div>
+
+  <!-- 游戏主区域 -->
+  <main class="main-container">
+    <div class="warn-badge">⚠️ 别乱伸手戳它们，小心咬手哦！</div>
+
+    <div class="machine-stage">
+      <div id="machine-wrapper" class="machine-wrapper">
+        <div id="speech-bubble" class="speech-bubble">外面刮风下大雨，快来扭一颗惊喜吧~ ✨</div>
+
+        <!-- 扭蛋机红帽 + 金星 -->
+        <div class="machine-cap">
+          <svg class="cap-star" viewBox="0 0 36 36" fill="none">
+            <path d="M18 2L22.2 12.2L33 13.2L24.8 20.3L27.3 31L18 25.3L8.7 31L11.2 20.3L3 13.2L13.8 12.2L18 2Z"
+              fill="#FFE58F" stroke="#FFF9E6" stroke-width="2" stroke-linejoin="round"/>
+          </svg>
+        </div>
+
+        <!-- 玻璃球罩 + 4 只小怪兽 -->
+        <div id="glass-globe" class="glass-globe">
+          <div class="glass-glare"></div>
+          <div class="glass-glare-right"></div>
+
+          <!-- 背景装饰扭蛋球 -->
+          <div class="mini-capsule" style="left:16px;bottom:16px;background:linear-gradient(135deg,#ff7588 50%,#fff9f0 50%);"></div>
+          <div class="mini-capsule" style="left:54px;bottom:8px;background:linear-gradient(135deg,#6bd4a5 50%,#fff9f0 50%);"></div>
+          <div class="mini-capsule" style="left:110px;bottom:6px;background:linear-gradient(135deg,#ffd46b 50%,#fff9f0 50%);"></div>
+          <div class="mini-capsule" style="right:52px;bottom:10px;background:linear-gradient(135deg,#c69bff 50%,#fff9f0 50%);"></div>
+          <div class="mini-capsule" style="right:14px;bottom:18px;background:linear-gradient(135deg,#ff99b8 50%,#fff9f0 50%);"></div>
+
+          <!-- 小怪兽 1：戴圣诞帽的白团子 -->
+          <button type="button" class="monster-btn monster-idle-1" data-monster="fluffy"
+            style="left:20px;bottom:30px;width:72px;height:78px;" aria-label="戴圣诞帽的白团子">
+            <svg viewBox="0 0 80 86">
+              <path d="M24 28 C27 11, 47 6, 59 18 L50 28 Z" fill="#D93B4B" stroke="#7A1C26" stroke-width="2" stroke-linejoin="round"/>
+              <circle cx="60" cy="18" r="5" fill="#FFFDF9" stroke="#E5D5C5" stroke-width="1.4"/>
+              <rect x="22" y="25" width="32" height="7.5" rx="3.8" fill="#FFFDF9" stroke="#E5D5C5" stroke-width="1.4"/>
+              <ellipse cx="40" cy="54" rx="25" ry="23" fill="#FFFDF9" stroke="#D9C8B8" stroke-width="2"/>
+              <circle cx="20" cy="40" r="6" fill="#FFFDF9" stroke="#D9C8B8" stroke-width="1.8"/>
+              <circle cx="60" cy="40" r="6" fill="#FFFDF9" stroke="#D9C8B8" stroke-width="1.8"/>
+              <g class="monster-face-normal">
+                <circle class="monster-eye" cx="32" cy="50" r="3.2" fill="#3B2327"/>
+                <circle class="monster-eye" cx="48" cy="50" r="3.2" fill="#3B2327"/>
+                <circle cx="31" cy="48.8" r="1.1" fill="#FFF"/>
+                <circle cx="47" cy="48.8" r="1.1" fill="#FFF"/>
+                <ellipse cx="25" cy="55" rx="4.2" ry="2.4" fill="#FF9AA8" opacity="0.8"/>
+                <ellipse cx="55" cy="55" rx="4.2" ry="2.4" fill="#FF9AA8" opacity="0.8"/>
+                <path d="M37 55 Q40 58.5 43 55" fill="none" stroke="#3B2327" stroke-width="2" stroke-linecap="round"/>
+              </g>
+              <g class="monster-face-bite">
+                <path d="M27 47 L34 50 L27 53" fill="none" stroke="#3B2327" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="M53 47 L46 50 L53 53" fill="none" stroke="#3B2327" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+                <ellipse cx="40" cy="59" rx="9.5" ry="6.8" fill="#A82032" stroke="#3B2327" stroke-width="1.6"/>
+                <path d="M33.5 53.8 L36 58.5 L38.5 53.8 Z M41.5 53.8 L44 58.5 L46.5 53.8 Z" fill="#FFF"/>
+              </g>
+            </svg>
+          </button>
+
+          <!-- 小怪兽 2：围巾小恐龙 -->
+          <button type="button" class="monster-btn monster-idle-2" data-monster="dino"
+            style="left:94px;bottom:24px;width:76px;height:80px;" aria-label="围巾小恐龙">
+            <svg viewBox="0 0 84 86">
+              <path d="M30 25 C34 10, 52 8, 60 20 L51 27 Z" fill="#D93B4B" stroke="#7A1C26" stroke-width="1.8" stroke-linejoin="round"/>
+              <circle cx="61" cy="20" r="4.5" fill="#FFFDF9"/>
+              <rect x="28" y="23" width="27" height="6" rx="3" fill="#FFFDF9"/>
+              <circle cx="22" cy="38" r="4.8" fill="#F7D983"/>
+              <circle cx="18" cy="49" r="4.8" fill="#F7D983"/>
+              <ellipse cx="44" cy="51" rx="24" ry="24" fill="#77CCA4" stroke="#2D5A4C" stroke-width="2"/>
+              <ellipse cx="47" cy="60" rx="14" ry="10" fill="#E8FAEE"/>
+              <path d="M23 58 Q44 66 65 58 L63 65 Q44 73 25 65 Z" fill="#D93B4B" stroke="#7A1C26" stroke-width="1.6"/>
+              <path d="M53 63 L59 77 L50 78 L47 65 Z" fill="#D93B4B" stroke="#7A1C26" stroke-width="1.6"/>
+              <g class="monster-face-normal">
+                <circle class="monster-eye monster-eye-delay" cx="36" cy="45" r="3.4" fill="#233831"/>
+                <circle class="monster-eye monster-eye-delay" cx="54" cy="45" r="3.4" fill="#233831"/>
+                <circle cx="35" cy="43.8" r="1.1" fill="#FFF"/>
+                <circle cx="53" cy="43.8" r="1.1" fill="#FFF"/>
+                <ellipse cx="29" cy="50" rx="4.2" ry="2.5" fill="#FF8FA3" opacity="0.75"/>
+                <ellipse cx="60" cy="50" rx="4.2" ry="2.5" fill="#FF8FA3" opacity="0.75"/>
+                <path d="M41 50 Q45 54 49 50" fill="none" stroke="#233831" stroke-width="2" stroke-linecap="round"/>
+              </g>
+              <g class="monster-face-bite">
+                <path d="M31 42 L38 45 L31 48" fill="none" stroke="#233831" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="M59 42 L52 45 L59 48" fill="none" stroke="#233831" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+                <ellipse cx="45" cy="53" rx="10" ry="6.5" fill="#A82032" stroke="#233831" stroke-width="1.8"/>
+                <path d="M38 48 L40.5 53 L43 48 Z M47 48 L49.5 53 L52 48 Z" fill="#FFF"/>
+              </g>
+            </svg>
+          </button>
+
+          <!-- 小怪兽 3：星星害羞怪 -->
+          <button type="button" class="monster-btn monster-idle-3" data-monster="starry"
+            style="right:18px;bottom:34px;width:72px;height:76px;" aria-label="星星害羞怪">
+            <svg viewBox="0 0 80 84">
+              <path d="M40 8 L49 28 L70 30 L54 45 L59 66 L40 55 L21 66 L26 45 L10 30 L31 28 Z"
+                fill="#FFE285" stroke="#C98E26" stroke-width="2.2" stroke-linejoin="round"/>
+              <g class="monster-face-normal">
+                <circle class="monster-eye" cx="33" cy="41" r="3.2" fill="#4A2D12"/>
+                <circle class="monster-eye" cx="47" cy="41" r="3.2" fill="#4A2D12"/>
+                <circle cx="32" cy="39.8" r="1.1" fill="#FFF"/>
+                <circle cx="46" cy="39.8" r="1.1" fill="#FFF"/>
+                <ellipse cx="26" cy="46" rx="4.5" ry="2.6" fill="#FF7C9C" opacity="0.82"/>
+                <ellipse cx="54" cy="46" rx="4.5" ry="2.6" fill="#FF7C9C" opacity="0.82"/>
+                <path d="M37 46 Q40 49 43 46" fill="none" stroke="#4A2D12" stroke-width="1.9" stroke-linecap="round"/>
+              </g>
+              <g class="monster-face-bite">
+                <path d="M28 38 L35 41 L28 44" fill="none" stroke="#4A2D12" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="M52 38 L45 41 L52 44" fill="none" stroke="#4A2D12" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
+                <ellipse cx="40" cy="49" rx="9" ry="6.2" fill="#A82032" stroke="#4A2D12" stroke-width="1.6"/>
+                <path d="M34 44.5 L36.5 49 L39 44.5 Z M41 44.5 L43.5 49 L46 44.5 Z" fill="#FFF"/>
+              </g>
+            </svg>
+          </button>
+
+          <!-- 小怪兽 4：姜饼抱抱怪 -->
+          <button type="button" class="monster-btn monster-idle-4" data-monster="ginger"
+            style="left:96px;bottom:98px;width:68px;height:70px;" aria-label="姜饼抱抱怪">
+            <svg viewBox="0 0 80 80">
+              <circle cx="22" cy="28" r="7" fill="#D48B54" stroke="#7D4822" stroke-width="2"/>
+              <circle cx="58" cy="28" r="7" fill="#D48B54" stroke="#7D4822" stroke-width="2"/>
+              <ellipse cx="40" cy="46" rx="23" ry="22" fill="#D48B54" stroke="#7D4822" stroke-width="2"/>
+              <path d="M24 33 Q32 37 40 33 Q48 37 56 33" fill="none" stroke="#FFFDF9" stroke-width="2.6" stroke-linecap="round"/>
+              <g class="monster-face-normal">
+                <circle class="monster-eye monster-eye-delay" cx="32" cy="44" r="3.2" fill="#3B1E0D"/>
+                <circle class="monster-eye monster-eye-delay" cx="48" cy="44" r="3.2" fill="#3B1E0D"/>
+                <circle cx="31" cy="43" r="1" fill="#FFF"/>
+                <circle cx="47" cy="43" r="1" fill="#FFF"/>
+                <ellipse cx="25" cy="48" rx="4" ry="2.3" fill="#FF8585" opacity="0.75"/>
+                <ellipse cx="55" cy="48" rx="4" ry="2.3" fill="#FF8585" opacity="0.75"/>
+              </g>
+              <g class="monster-face-bite">
+                <path d="M27 41 L34 44 L27 47" fill="none" stroke="#3B1E0D" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="M53 41 L46 44 L53 47" fill="none" stroke="#3B1E0D" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
+                <ellipse cx="40" cy="50" rx="8.5" ry="5.5" fill="#A82032" stroke="#3B1E0D" stroke-width="1.6"/>
+                <path d="M34.5 46 L36.8 50 L39 46 Z M41 46 L43.2 50 L45.5 46 Z" fill="#FFF"/>
+              </g>
+              <path d="M40 59 L28 53 L28 65 Z M40 59 L52 53 L52 65 Z" fill="#D93B4B" stroke="#FFF9F0" stroke-width="1.4" stroke-linejoin="round"/>
+              <circle cx="40" cy="59" r="3.5" fill="#FFE58F" stroke="#FFF9F0" stroke-width="1.2"/>
+            </svg>
+          </button>
+        </div>
+
+        <div class="machine-neck"></div>
+
+        <!-- 复古红金机身 -->
+        <div class="machine-body">
+          <svg class="body-ribbon" width="58" height="28" viewBox="0 0 58 28" fill="none">
+            <path d="M29 14 L8 4 C5 9 5 19 8 24 Z" fill="#1b614e" stroke="#F7D983" stroke-width="1.8" stroke-linejoin="round"/>
+            <path d="M29 14 L50 4 C53 9 53 19 50 24 Z" fill="#1b614e" stroke="#F7D983" stroke-width="1.8" stroke-linejoin="round"/>
+            <circle cx="29" cy="14" r="6" fill="#F7D983" stroke="#FFF9E6" stroke-width="1.5"/>
+          </svg>
+
+          <div id="knob-plate" class="knob-plate" role="button" tabindex="0" aria-label="旋转扭蛋旋钮">
+            <div id="knob-handle" class="knob-handle"></div>
+          </div>
+
+          <div class="chute-frame">
+            <div class="chute-flap"></div>
+            <div id="dropping-capsule" class="dropping-capsule"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 扭蛋机正下方：4 个“贪心鬼”神秘礼盒 -->
+    <section class="gift-boxes-section" aria-label="机台底下的神秘礼盒">
+      <p class="gift-section-title">🎁 机台底下藏了 4 个神秘礼盒，要偷偷拆开看看吗？</p>
+      <div id="gift-boxes-grid" class="gift-boxes-grid"></div>
+      <div id="greedy-achievement" class="greedy-achievement hidden">
+        👑 解锁成就：天下第一贪心的大傻瓜 (4/4)
+      </div>
+    </section>
+
+    <!-- 底部操作区 -->
+    <div class="controls-area">
+      <div id="bite-counter" class="bite-counter">Hui Yi 已被小怪兽咬了 0 次</div>
+      <button id="spin-btn" class="btn-spin" type="button">✨ 扭一扭 ✨</button>
+      <button id="bag-btn" class="btn-bag" type="button">
+        <span>🎁 Hui Yi 的礼物袋</span>
+        <span id="bag-count" class="bag-count-pill">(0/9)</span>
+      </button>
+    </div>
+  </main>
+
+  <footer class="app-footer">Merry Christmas, Hui Yi 🎄</footer>
+
+  <!-- 弹窗 1：拆扭蛋 & 盲盒卡片 -->
+  <div id="gacha-modal" class="modal-backdrop">
+    <div id="capsule-stage" class="big-capsule-wrap hidden">
+      <div id="big-capsule" class="big-capsule">
+        <div id="big-capsule-top" class="big-capsule-top"></div>
+        <div class="big-capsule-bottom"></div>
+      </div>
+      <p class="capsule-hint">✨ 点击扭蛋拆开惊喜 ✨</p>
+    </div>
+
+    <div id="card-stage" class="card-stage hidden">
+      <div id="reward-card" class="reward-card"></div>
+      <button id="close-reward-btn" class="btn-accept" type="button">开心收下 ✨</button>
+    </div>
+  </div>
+
+  <!-- 弹窗 2：Hui Yi 的礼物袋 -->
+  <div id="bag-modal" class="modal-backdrop">
+    <div class="bag-panel">
+      <div class="bag-header">
+        <div>
+          <h2 class="bag-title">🎁 Hui Yi 的礼物袋</h2>
+          <p id="bag-progress-text" class="bag-sub">已收集 0 / 9 份专属惊喜</p>
+        </div>
+        <button id="close-bag-btn" class="close-icon-btn" type="button" aria-label="关闭">✕</button>
+      </div>
+      <div class="progress-track">
+        <div id="bag-progress-bar" class="progress-fill"></div>
+      </div>
+      <div id="bag-grid" class="bag-grid"></div>
+      <p class="bag-tip">点击已解锁卡片可随时重温祝福与特权 ✨</p>
+    </div>
+  </div>
+
+  <!-- 弹窗 3：贪心鬼惩罚 -->
+  <div id="prank-modal" class="modal-backdrop">
+    <div id="prank-card" class="prank-card"></div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* =========================================================
+         1. 游戏数据：9 款专属盲盒 (N / SR / SSR) + 4 个贪心鬼惩罚 + 6 句咬手台词
+         ========================================================= */
+      const REWARDS = [
+        {
+          id: 'n1',
+          tier: 'N',
+          tierLabel: 'N 专属梗',
+          title: '豆芽惩罚令',
+          emoji: '🌱',
+          accent: '#4a9e68',
+          desc: '善良的大傻瓜，今天惩罚你吃豆芽！不过看在圣诞节的份上，允许你只吃一根（不准偷偷挑出来）。',
+          tag: '小怪兽严厉监督中'
+        },
+        {
+          id: 'sr1',
+          tier: 'SR',
+          tierLabel: 'SR 特权卡',
+          title: '免吃豆芽豁免券',
+          emoji: '🚫🌱',
+          accent: '#b854a6',
+          desc: '凭此券可永久免除一次豆芽惩罚！点菜时大声宣布：老板，走豆芽！',
+          tag: '保命神卡 · 永久有效'
+        },
+        {
+          id: 'ssr1',
+          tier: 'SSR',
+          tierLabel: 'SSR 鎏金闪卡',
+          title: '无豆芽圣诞大餐钦点券',
+          emoji: '🍽️',
+          accent: '#f7d983',
+          desc: '外面刮风下大雨，室内吃顿好的！时间地点你来定，保证全桌零豆芽，我来买单。',
+          tag: '至尊特权 · 绝无豆芽'
+        },
+        {
+          id: 'ssr2',
+          tier: 'SSR',
+          tierLabel: 'SSR 鎏金闪卡',
+          title: '雨天专属撑伞券',
+          emoji: '☂️',
+          accent: '#f7d983',
+          desc: '不管外面刮多大的风、下多大的雨，只要 Hui Yi 一声令下，专属护花使者随时就位。',
+          tag: '现实可兑现 · 风雨无阻'
+        },
+        {
+          id: 'n2',
+          tier: 'N',
+          tierLabel: 'N 认证卡',
+          title: '善良的大傻瓜认证书',
+          emoji: '🏅',
+          accent: '#e08e36',
+          desc: '官方认证：Hui Yi 是全世界最可爱、最善良的大傻瓜，圣诞节也要一直开开心心！',
+          tag: '官方盖章认证'
+        },
+        {
+          id: 'n3',
+          tier: 'N',
+          tierLabel: 'N 好运签',
+          title: '雨夜圣诞好运签',
+          emoji: '🌧️✨',
+          accent: '#4d96c4',
+          desc: '刮风下大雨也吹不走你的好运，愿 Hui Yi 接下来的每一天都顺顺利利、烦恼全消！',
+          tag: '好运已送达'
+        },
+        {
+          id: 'n4',
+          tier: 'N',
+          tierLabel: 'N 暖心券',
+          title: '雨天热饮配送券',
+          emoji: '🧋',
+          accent: '#d97a38',
+          desc: '外面刮风下大雨不想出门？凭此券随时召唤一杯你最爱的奶茶或热饮送到手边！',
+          tag: '随时可兑换'
+        },
+        {
+          id: 'sr2',
+          tier: 'SR',
+          tierLabel: 'SR 甜蜜卡',
+          title: '圣诞甜品投喂券',
+          emoji: '🍰',
+          accent: '#d65a9a',
+          desc: '给善良的大傻瓜补充糖分！凭此券任选一款你喜欢的蛋糕或甜品，我负责买单投喂。',
+          tag: '甜蜜特权 · 随时生效'
+        },
+        {
+          id: 'sr3',
+          tier: 'SR',
+          tierLabel: 'SR 治愈卡',
+          title: '随时召唤陪聊券',
+          emoji: '💬',
+          accent: '#7a52c7',
+          desc: '不管外面是不是刮风下大雨，只要 Hui Yi 想找人聊天吐槽，随时秒回在线！',
+          tag: '24小时在线'
+        }
+      ];
+
+      const PRANKS = [
+        {
+          id: 'jj',
+          emoji: '🎤',
+          shortLabel: '🎤 唱JJ的歌',
+          title: '唱一首林俊杰的歌',
+          desc: '罚你现在立刻清唱一首林俊杰的歌给我听！不准害羞，跑调的话要加唱一首哦～'
+        },
+        {
+          id: 'pajama',
+          emoji: '🧸',
+          shortLabel: '🧸 穿睡衣',
+          title: '穿睡衣出门见我',
+          desc: '抓到啦！下次见面罚你直接穿睡衣出门见我，就算外面刮风下大雨也要穿着睡衣赴约！'
+        },
+        {
+          id: 'frog',
+          emoji: '🐸',
+          shortLabel: '🐸 青蛙跳2次',
+          title: '青蛙跳 2 次',
+          desc: '原地表演青蛙跳 2 次！必须现场验收或发视频为证，善良的大傻瓜不准偷工减料哦！'
+        },
+        {
+          id: 'money',
+          emoji: '💸',
+          shortLabel: '💸 给我$50',
+          title: '给我 $50',
+          desc: '恭喜触发终极贪心税！请立刻自觉上交 $50 赎金，愿赌服输，概不赊账～'
+        }
+      ];
+
+      const GIFT_THEMES = [
+        { name: '红金礼盒', box: '#c83244', lid: '#e04658', ribbon: '#f7d983', stroke: '#fff5d6' },
+        { name: '绿金礼盒', box: '#1b6b52', lid: '#248768', ribbon: '#f7d983', stroke: '#fff5d6' },
+        { name: '蓝银礼盒', box: '#255c99', lid: '#3474bd', ribbon: '#e2edf8', stroke: '#ffffff' },
+        { name: '紫金礼盒', box: '#6d3b8e', lid: '#864bad', ribbon: '#f7d983', stroke: '#fff5d6' }
+      ];
+
+      const BITE_QUOTES = [
+        '今天惩罚你吃豆芽！',
+        '一口咬住善良的大傻瓜～',
+        '外面刮风下大雨，手伸进来会被咬哦！',
+        '别戳啦！再戳就罚你吃两碗豆芽！',
+        '啊呜！Hui Yi 是全宇宙最善良的大傻瓜！',
+        '刮风下雨也要乖乖听话，不许调皮！'
+      ];
+
+      const BITE_BURST_TEXTS = ['啊呜！', '咔嚓！'];
+      const CAPSULE_COLORS = [
+        'linear-gradient(180deg, #ff6b7d 0%, #d93b4b 100%)',
+        'linear-gradient(180deg, #6bd4a5 0%, #2d8a64 100%)',
+        'linear-gradient(180deg, #ffe58f 0%, #e0a32b 100%)',
+        'linear-gradient(180deg, #d7a6ff 0%, #9657c9 100%)',
+        'linear-gradient(180deg, #ff99c2 0%, #db588f 100%)'
+      ];
+
+      /* =========================================================
+         2. 纯 Web Audio API 圣诞八音盒音乐与全方位互动音效引擎
+         ========================================================= */
+      const SoundFX = (function () {
+        let ctx = null;
+        let masterGain = null;
+        let bgmGain = null;
+        let sfxGain = null;
+
+        let bgmEnabled = false;
+        let hasUserInteracted = false;
+        let currentTrackIdx = 0;
+        let bgmTimer = null;
+        let noteCursor = 0;
+
+        const NOTE = {
+          R: 0,
+          C3: 130.81, D3: 146.83, E3: 164.81, F3: 174.61, G3: 196.00, A3: 220.00, B3: 246.94,
+          C4: 261.63, D4: 293.66, E4: 329.63, F4: 349.23, Fs4: 369.99, G4: 392.00, A4: 440.00, B4: 493.88,
+          C5: 523.25, D5: 587.33, E5: 659.25, F5: 698.46, G5: 783.99, A5: 880.00
+        };
+
+        const TRACKS = [
+          {
+            name: '铃儿响叮当',
+            tempoMs: 255,
+            notes: [
+              ['E5',1,'C4'],['E5',1,'R'],['E5',2,'G3'],
+              ['E5',1,'C4'],['E5',1,'R'],['E5',2,'G3'],
+              ['E5',1,'C4'],['G5',1,'R'],['C5',1.5,'G3'],['D5',0.5,'R'],
+              ['E5',4,'C4'],
+              ['F5',1,'F3'],['F5',1,'R'],['F5',1.5,'A3'],['F5',0.5,'R'],
+              ['F5',1,'C4'],['E5',1,'R'],['E5',1,'G3'],['E5',0.5,'R'],['E5',0.5,'R'],
+              ['E5',1,'D3'],['D5',1,'R'],['D5',1,'G3'],['E5',1,'R'],
+              ['D5',2,'G3'],['G5',2,'B3'],
+              ['E5',1,'C4'],['E5',1,'R'],['E5',2,'G3'],
+              ['E5',1,'C4'],['E5',1,'R'],['E5',2,'G3'],
+              ['E5',1,'C4'],['G5',1,'R'],['C5',1.5,'G3'],['D5',0.5,'R'],
+              ['E5',4,'C4'],
+              ['F5',1,'F3'],['F5',1,'R'],['F5',1.5,'A3'],['F5',0.5,'R'],
+              ['F5',1,'C4'],['E5',1,'R'],['E5',1,'G3'],['E5',0.5,'R'],['E5',0.5,'R'],
+              ['G5',1,'G3'],['G5',1,'R'],['F5',1,'B3'],['D5',1,'R'],
+              ['C5',4,'C4']
+            ]
+          },
+          {
+            name: '祝你圣诞快乐',
+            tempoMs: 280,
+            notes: [
+              ['D4',1,'G3'],
+              ['G4',1,'G3'],['G4',0.5,'R'],['A4',0.5,'R'],['G4',0.5,'R'],['Fs4',0.5,'R'],
+              ['E4',1,'C4'],['E4',1,'R'],['E4',1,'C4'],
+              ['A4',1,'A3'],['A4',0.5,'R'],['B4',0.5,'R'],['A4',0.5,'R'],['G4',0.5,'R'],
+              ['Fs4',1,'D3'],['D4',1,'R'],['D4',1,'D3'],
+              ['B4',1,'G3'],['B4',0.5,'R'],['C5',0.5,'R'],['B4',0.5,'R'],['A4',0.5,'R'],
+              ['G4',1,'E3'],['E4',1,'R'],['D4',0.5,'R'],['D4',0.5,'R'],
+              ['E4',1,'C4'],['A4',1,'D3'],['Fs4',1,'D3'],
+              ['G4',2,'G3'],['D4',1,'G3'],
+              ['G4',1,'G3'],['G4',1,'R'],['G4',1,'B3'],
+              ['Fs4',2,'D3'],['Fs4',1,'D3'],
+              ['G4',1,'E3'],['Fs4',1,'R'],['E4',1,'C4'],
+              ['D4',2,'D3'],['A4',1,'D3'],
+              ['B4',1,'G3'],['A4',1,'D3'],['G4',1,'E3'],
+              ['D5',1,'D3'],['D4',1,'R'],['D4',0.5,'R'],['D4',0.5,'R'],
+              ['E4',1,'C4'],['A4',1,'D3'],['Fs4',1,'D3'],
+              ['G4',3,'G3']
+            ]
+          },
+          {
+            name: '平安夜',
+            tempoMs: 360,
+            notes: [
+              ['G4',1.5,'C3'],['A4',0.5,'R'],['G4',1,'E3'],
+              ['E4',3,'C3'],
+              ['G4',1.5,'C3'],['A4',0.5,'R'],['G4',1,'E3'],
+              ['E4',3,'C3'],
+              ['D5',2,'G3'],['D5',1,'B3'],
+              ['B4',3,'G3'],
+              ['C5',2,'C3'],['C5',1,'E3'],
+              ['G4',3,'C3'],
+              ['A4',2,'F3'],['A4',1,'A3'],
+              ['C5',1.5,'F3'],['B4',0.5,'R'],['A4',1,'C4'],
+              ['G4',1.5,'C3'],['A4',0.5,'R'],['G4',1,'E3'],
+              ['E4',3,'C3'],
+              ['D5',2,'G3'],['D5',1,'B3'],
+              ['F5',1.5,'G3'],['D5',0.5,'R'],['B4',1,'G3'],
+              ['C5',3,'C3'],
+              ['E5',3,'C3'],
+              ['C5',1,'C3'],['G4',1,'E3'],['E4',1,'G3'],
+              ['G4',1.5,'G3'],['F4',0.5,'R'],['D4',1,'B3'],
+              ['C4',3,'C3']
+            ]
+          }
+        ];
+
+        function ensureCtx() {
+          try {
+            if (!ctx) {
+              const AudioCtx = window.AudioContext || window.webkitAudioContext;
+              if (!AudioCtx) return null;
+              ctx = new AudioCtx();
+              masterGain = ctx.createGain();
+              masterGain.gain.setValueAtTime(0.9, ctx.currentTime);
+              masterGain.connect(ctx.destination);
+
+              bgmGain = ctx.createGain();
+              bgmGain.gain.setValueAtTime(0.0001, ctx.currentTime);
+              bgmGain.connect(masterGain);
+
+              sfxGain = ctx.createGain();
+              sfxGain.gain.setValueAtTime(1.0, ctx.currentTime);
+              sfxGain.connect(masterGain);
+            }
+            if (ctx.state === 'suspended') {
+              ctx.resume().catch(function () {});
+            }
+            return ctx;
+          } catch (e) {
+            return null;
+          }
+        }
+
+        function playMusicBoxNote(freq, durSec, isBass) {
+          try {
+            const c = ensureCtx();
+            if (!c || !bgmGain || !freq) return;
+            const now = c.currentTime;
+
+            const osc1 = c.createOscillator();
+            const g1 = c.createGain();
+            osc1.type = isBass ? 'sine' : 'triangle';
+            osc1.frequency.setValueAtTime(freq, now);
+
+            const peak = isBass ? 0.08 : 0.14;
+            g1.gain.setValueAtTime(0.0001, now);
+            g1.gain.linearRampToValueAtTime(peak, now + 0.014);
+            g1.gain.exponentialRampToValueAtTime(0.0008, now + durSec * 1.45);
+
+            osc1.connect(g1);
+            g1.connect(bgmGain);
+            osc1.start(now);
+            osc1.stop(now + durSec * 1.5);
+
+            if (!isBass) {
+              const osc2 = c.createOscillator();
+              const g2 = c.createGain();
+              osc2.type = 'sine';
+              osc2.frequency.setValueAtTime(freq * 2, now);
+              g2.gain.setValueAtTime(0.0001, now);
+              g2.gain.linearRampToValueAtTime(0.045, now + 0.008);
+              g2.gain.exponentialRampToValueAtTime(0.0005, now + Math.min(0.45, durSec));
+              osc2.connect(g2);
+              g2.connect(bgmGain);
+              osc2.start(now);
+              osc2.stop(now + Math.min(0.48, durSec + 0.05));
+            }
+          } catch (e) {}
+        }
+
+        function scheduleNextBgmNote() {
+          if (!bgmEnabled) return;
+          const track = TRACKS[currentTrackIdx];
+          if (!track || !track.notes.length) return;
+
+          const item = track.notes[noteCursor % track.notes.length];
+          const melodyFreq = NOTE[item[0]] || 0;
+          const beats = item[1] || 1;
+          const bassFreq = NOTE[item[2]] || 0;
+          const stepMs = track.tempoMs * beats;
+          const durSec = stepMs / 1000;
+
+          if (melodyFreq) playMusicBoxNote(melodyFreq, durSec, false);
+          if (bassFreq) playMusicBoxNote(bassFreq, durSec * 1.2, true);
+
+          noteCursor = (noteCursor + 1) % track.notes.length;
+          bgmTimer = setTimeout(scheduleNextBgmNote, stepMs);
+        }
+
+        function startBgm() {
+          try {
+            const c = ensureCtx();
+            if (!c || !bgmGain) return;
+            clearTimeout(bgmTimer);
+            bgmEnabled = true;
+            const now = c.currentTime;
+            bgmGain.gain.cancelScheduledValues(now);
+            bgmGain.gain.setValueAtTime(Math.max(0.0001, bgmGain.gain.value), now);
+            bgmGain.gain.linearRampToValueAtTime(0.58, now + 0.85);
+            scheduleNextBgmNote();
+          } catch (e) {}
+        }
+
+        function stopBgm() {
+          bgmEnabled = false;
+          clearTimeout(bgmTimer);
+          try {
+            if (ctx && bgmGain) {
+              const now = ctx.currentTime;
+              bgmGain.gain.cancelScheduledValues(now);
+              bgmGain.gain.setValueAtTime(bgmGain.gain.value, now);
+              bgmGain.gain.linearRampToValueAtTime(0.0001, now + 0.25);
+            }
+          } catch (e) {}
+        }
+
+        function playTone(freq, duration, type, volume, delay, slideTo) {
+          try {
+            const c = ensureCtx();
+            if (!c || !sfxGain) return;
+            const now = c.currentTime + (delay || 0);
+            const osc = c.createOscillator();
+            const gain = c.createGain();
+            osc.type = type || 'sine';
+            osc.frequency.setValueAtTime(freq, now);
+            if (slideTo) {
+              osc.frequency.exponentialRampToValueAtTime(Math.max(20, slideTo), now + duration);
+            }
+            gain.gain.setValueAtTime(0.0008, now);
+            gain.gain.linearRampToValueAtTime(volume || 0.14, now + 0.012);
+            gain.gain.exponentialRampToValueAtTime(0.0008, now + duration);
+            osc.connect(gain);
+            gain.connect(sfxGain);
+            osc.start(now);
+            osc.stop(now + duration + 0.03);
+          } catch (e) {}
+        }
+
+        function playNoise(duration, filterFreq, filterType, volume, delay) {
+          try {
+            const c = ensureCtx();
+            if (!c || !sfxGain) return;
+            const now = c.currentTime + (delay || 0);
+            const bufferSize = Math.max(1, Math.floor(c.sampleRate * duration));
+            const buffer = c.createBuffer(1, bufferSize, c.sampleRate);
+            const data = buffer.getChannelData(0);
+            for (let i = 0; i < bufferSize; i++) {
+              data[i] = Math.random() * 2 - 1;
+            }
+            const src = c.createBufferSource();
+            src.buffer = buffer;
+
+            const filter = c.createBiquadFilter();
+            filter.type = filterType || 'bandpass';
+            filter.frequency.setValueAtTime(filterFreq || 1200, now);
+
+            const gain = c.createGain();
+            gain.gain.setValueAtTime(0.001, now);
+            gain.gain.linearRampToValueAtTime(volume || 0.12, now + 0.015);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+            src.connect(filter);
+            filter.connect(gain);
+            gain.connect(sfxGain);
+            src.start(now);
+            src.stop(now + duration + 0.02);
+          } catch (e) {}
+        }
+
+        return {
+          initOnFirstInteraction: function () {
+            if (hasUserInteracted) return;
+            hasUserInteracted = true;
+            startBgm();
+          },
+          toggleBgm: function () {
+            hasUserInteracted = true;
+            if (bgmEnabled) stopBgm();
+            else startBgm();
+            return bgmEnabled;
+          },
+          nextTrack: function () {
+            hasUserInteracted = true;
+            currentTrackIdx = (currentTrackIdx + 1) % TRACKS.length;
+            noteCursor = 0;
+            if (bgmEnabled) {
+              clearTimeout(bgmTimer);
+              scheduleNextBgmNote();
+            } else {
+              startBgm();
+            }
+            return { name: TRACKS[currentTrackIdx].name, playing: bgmEnabled };
+          },
+          getTrackInfo: function () {
+            return { name: TRACKS[currentTrackIdx].name, playing: bgmEnabled };
+          },
+          playUI: function () {
+            playTone(660, 0.07, 'sine', 0.09, 0, 880);
+            playTone(988, 0.09, 'triangle', 0.06, 0.04, null);
+          },
+          playKnobClick: function () {
+            [0, 0.11, 0.22, 0.33, 0.44].forEach(function (t, i) {
+              playTone(260 + i * 28, 0.045, 'square', 0.07, t, 120);
+              playNoise(0.03, 2200, 'highpass', 0.06, t);
+            });
+          },
+          playTumble: function () {
+            [0.08, 0.19, 0.31, 0.42].forEach(function (t, i) {
+              playTone(520 + (i % 2) * 140, 0.05, 'triangle', 0.08, t, 380);
+            });
+          },
+          playDrop: function () {
+            playTone(300, 0.11, 'sine', 0.16, 0, 150);
+            playTone(260, 0.09, 'sine', 0.11, 0.12, 180);
+            playTone(420, 0.08, 'triangle', 0.08, 0.22, 560);
+          },
+          playPop: function () {
+            playTone(320, 0.12, 'sine', 0.18, 0, 960);
+            [784, 988, 1175, 1568].forEach(function (f, i) {
+              playTone(f, 0.24, 'triangle', 0.08, 0.07 + i * 0.045, null);
+            });
+          },
+          playReveal: function (tier) {
+            if (tier === 'SSR') {
+              [523.25, 659.25, 783.99, 1046.5, 1318.5, 1567.98].forEach(function (n, idx) {
+                playTone(n, 0.65, 'triangle', 0.14, idx * 0.075, null);
+                playTone(n * 2, 0.38, 'sine', 0.06, idx * 0.075, null);
+              });
+              playTone(523.25, 0.7, 'sawtooth', 0.05, 0.45, null);
+              playTone(783.99, 0.7, 'sawtooth', 0.05, 0.45, null);
+              playTone(1046.5, 0.8, 'sawtooth', 0.05, 0.45, null);
+            } else if (tier === 'SR') {
+              [523.25, 587.33, 659.25, 783.99, 1046.5].forEach(function (n, idx) {
+                playTone(n, 0.38, 'triangle', 0.11, idx * 0.06, null);
+              });
+            } else {
+              [659.25, 783.99, 1046.5].forEach(function (n, idx) {
+                playTone(n, 0.42, 'sine', 0.1, idx * 0.09, null);
+              });
+            }
+          },
+          playFirework: function (delay) {
+            const d = delay || 0;
+            playTone(380, 0.22, 'sine', 0.07, d, 1250);
+            playNoise(0.28, 1100, 'bandpass', 0.16, d + 0.22);
+            playNoise(0.18, 2800, 'highpass', 0.09, d + 0.24);
+          },
+          playBite: function () {
+            playTone(280, 0.08, 'sawtooth', 0.13, 0, 105);
+            playNoise(0.05, 1800, 'bandpass', 0.11, 0.01);
+            playTone(340, 0.11, 'sawtooth', 0.11, 0.13, 125);
+            playTone(380, 0.22, 'sine', 0.11, 0.22, 740);
+            playTone(720, 0.14, 'triangle', 0.07, 0.34, 420);
+          },
+          playGiftShake: function () {
+            playNoise(0.09, 2600, 'highpass', 0.09, 0);
+            playNoise(0.09, 2400, 'highpass', 0.09, 0.13);
+            playNoise(0.09, 2800, 'highpass', 0.1, 0.26);
+          },
+          playGiftPop: function () {
+            playTone(220, 0.12, 'sine', 0.2, 0, 620);
+            playNoise(0.08, 1400, 'lowpass', 0.12, 0.02);
+          },
+          playPrank: function () {
+            playTone(587.33, 0.18, 'sawtooth', 0.1, 0.05, 554.37);
+            playTone(554.37, 0.18, 'sawtooth', 0.1, 0.25, 523.25);
+            playTone(523.25, 0.2, 'sawtooth', 0.11, 0.45, 493.88);
+            playTone(493.88, 0.48, 'sawtooth', 0.12, 0.67, 293.66);
+          },
+          playAchievement: function () {
+            [523.25, 659.25, 783.99, 1046.5, 783.99, 1046.5].forEach(function (n, idx) {
+              const t = idx < 4 ? idx * 0.09 : 0.42 + (idx - 4) * 0.12;
+              playTone(n, 0.32, 'triangle', 0.13, t, null);
+            });
+          },
+          playReset: function () {
+            [523.25, 659.25, 783.99, 1046.5].forEach(function (n, idx) {
+              playTone(n, 0.22, 'sine', 0.11, idx * 0.055, null);
+            });
+          }
+        };
+      })();
+
+      /* =========================================================
+         3. 游戏状态管理
+         ========================================================= */
+      const STORAGE_KEY = 'huiyi_christmas_gachapon_v2';
+
+      function shufflePrankIds() {
+        const ids = PRANKS.map(function (p) { return p.id; });
+        for (let i = ids.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          const tmp = ids[i];
+          ids[i] = ids[j];
+          ids[j] = tmp;
+        }
+        return ids;
+      }
+
+      let state = {
+        collected: [],
+        spinCount: 0,
+        biteCount: 0,
+        giftOrder: shufflePrankIds(),
+        openedGifts: []
+      };
+
+      try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+        if (saved && Array.isArray(saved.collected)) {
+          state.collected = saved.collected;
+          state.spinCount = Number(saved.spinCount) || 0;
+          state.biteCount = Number(saved.biteCount) || 0;
+          if (Array.isArray(saved.giftOrder) && saved.giftOrder.length === 4) {
+            state.giftOrder = saved.giftOrder;
+          }
+          if (Array.isArray(saved.openedGifts)) {
+            state.openedGifts = saved.openedGifts;
+          }
+        }
+      } catch (e) {}
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (e) {}
+      }
+
+      let isSpinning = false;
+      let currentReward = null;
+      let bubbleTimer = null;
+      let biteQuoteIndex = 0;
+
+      /* =========================================================
+         4. DOM 引用
+         ========================================================= */
+      const machineWrapper = document.getElementById('machine-wrapper');
+      const glassGlobe = document.getElementById('glass-globe');
+      const speechBubble = document.getElementById('speech-bubble');
+      const knobPlate = document.getElementById('knob-plate');
+      const knobHandle = document.getElementById('knob-handle');
+      const droppingCapsule = document.getElementById('dropping-capsule');
+      const spinBtn = document.getElementById('spin-btn');
+      const bagBtn = document.getElementById('bag-btn');
+      const bagCount = document.getElementById('bag-count');
+      const biteCounter = document.getElementById('bite-counter');
+      const resetGameBtn = document.getElementById('reset-game-btn');
+      const musicToggle = document.getElementById('music-toggle');
+      const musicStatusText = document.getElementById('music-status-text');
+      const trackSwitch = document.getElementById('track-switch');
+      const trackNameEl = document.getElementById('track-name');
+
+      const gachaModal = document.getElementById('gacha-modal');
+      const capsuleStage = document.getElementById('capsule-stage');
+      const bigCapsule = document.getElementById('big-capsule');
+      const bigCapsuleTop = document.getElementById('big-capsule-top');
+      const cardStage = document.getElementById('card-stage');
+      const rewardCard = document.getElementById('reward-card');
+      const closeRewardBtn = document.getElementById('close-reward-btn');
+
+      const bagModal = document.getElementById('bag-modal');
+      const closeBagBtn = document.getElementById('close-bag-btn');
+      const bagGrid = document.getElementById('bag-grid');
+      const bagProgressText = document.getElementById('bag-progress-text');
+      const bagProgressBar = document.getElementById('bag-progress-bar');
+
+      const giftBoxesGrid = document.getElementById('gift-boxes-grid');
+      const greedyAchievement = document.getElementById('greedy-achievement');
+      const prankModal = document.getElementById('prank-modal');
+      const prankCard = document.getElementById('prank-card');
+
+      /* =========================================================
+         5. 小怪兽咬手互动（无小黄手）
+         ========================================================= */
+      function showSpeech(text) {
+        if (!speechBubble) return;
+        speechBubble.textContent = text;
+        speechBubble.classList.add('show');
+        clearTimeout(bubbleTimer);
+        bubbleTimer = setTimeout(function () {
+          speechBubble.classList.remove('show');
+        }, 2500);
+      }
+
+      function updateBiteCounterUI() {
+        if (biteCounter) {
+          biteCounter.textContent = 'Hui Yi 已被小怪兽咬了 ' + state.biteCount + ' 次';
+        }
+      }
+
+      function updateMusicUI() {
+        const info = SoundFX.getTrackInfo();
+        if (musicToggle) {
+          musicToggle.classList.toggle('active', info.playing);
+        }
+        if (musicStatusText) {
+          musicStatusText.textContent = info.playing ? '圣诞音乐: 开' : '圣诞音乐: 关';
+        }
+        if (trackNameEl) {
+          trackNameEl.textContent = info.name;
+        }
+      }
+
+      function handleFirstUserInteraction() {
+        SoundFX.initOnFirstInteraction();
+        updateMusicUI();
+        document.removeEventListener('pointerdown', handleFirstUserInteraction);
+        document.removeEventListener('keydown', handleFirstUserInteraction);
+      }
+      document.addEventListener('pointerdown', handleFirstUserInteraction, { passive: true });
+      document.addEventListener('keydown', handleFirstUserInteraction, { passive: true });
+
+      function triggerMonsterBite(btn, e) {
+        if (isSpinning || btn.classList.contains('biting')) return;
+
+        SoundFX.playBite();
+        if (navigator.vibrate) {
+          try { navigator.vibrate([35, 30, 35]); } catch (err) {}
+        }
+
+        state.biteCount += 1;
+        saveState();
+        updateBiteCounterUI();
+
+        const globeRect = glassGlobe.getBoundingClientRect();
+        const btnRect = btn.getBoundingClientRect();
+        const clientX = (e && e.clientX) ? e.clientX : (btnRect.left + btnRect.width / 2);
+        const clientY = (e && e.clientY) ? e.clientY : (btnRect.top + btnRect.height / 2);
+        const tapX = Math.max(26, Math.min(globeRect.width - 26, clientX - globeRect.left));
+        const tapY = Math.max(26, Math.min(globeRect.height - 26, clientY - globeRect.top));
+
+        const monsterCX = btnRect.left - globeRect.left + btnRect.width / 2;
+        const monsterCY = btnRect.top - globeRect.top + btnRect.height / 2;
+        const lungeX = Math.max(-14, Math.min(14, (tapX - monsterCX) * 0.45));
+        const lungeY = Math.max(-14, Math.min(10, (tapY - monsterCY) * 0.45 - 6));
+
+        btn.style.setProperty('--lunge-x', lungeX + 'px');
+        btn.style.setProperty('--lunge-y', lungeY + 'px');
+        btn.classList.add('biting');
+
+        const sparkleIcons = ['✨', '⭐', '💫', '💢'];
+        const sparkles = [];
+        for (let i = 0; i < 6; i++) {
+          const sp = document.createElement('div');
+          sp.className = 'bite-sparkle';
+          sp.textContent = sparkleIcons[i % sparkleIcons.length];
+          const angle = (Math.PI * 2 * i) / 6 + (Math.random() * 0.4 - 0.2);
+          const dist = 24 + Math.random() * 18;
+          sp.style.left = monsterCX + 'px';
+          sp.style.top = monsterCY + 'px';
+          sp.style.setProperty('--sx', Math.round(Math.cos(angle) * dist) + 'px');
+          sp.style.setProperty('--sy', Math.round(Math.sin(angle) * dist) + 'px');
+          glassGlobe.appendChild(sp);
+          sparkles.push(sp);
+        }
+
+        const burstEl = document.createElement('div');
+        burstEl.className = 'bite-burst';
+        burstEl.textContent = BITE_BURST_TEXTS[Math.floor(Math.random() * BITE_BURST_TEXTS.length)];
+        burstEl.style.left = monsterCX + 'px';
+        burstEl.style.top = Math.max(24, monsterCY - 22) + 'px';
+        glassGlobe.appendChild(burstEl);
+
+        showSpeech(BITE_QUOTES[biteQuoteIndex]);
+        biteQuoteIndex = (biteQuoteIndex + 1) % BITE_QUOTES.length;
+
+        setTimeout(function () {
+          btn.classList.remove('biting');
+          sparkles.forEach(function (sp) {
+            if (sp.parentNode) sp.parentNode.removeChild(sp);
+          });
+          if (burstEl.parentNode) burstEl.parentNode.removeChild(burstEl);
+        }, 1200);
+      }
+
+      document.querySelectorAll('.monster-btn').forEach(function (btn) {
+        btn.addEventListener('click', function (e) {
+          e.stopPropagation();
+          triggerMonsterBite(btn, e);
+        });
+      });
+
+      /* =========================================================
+         6. 智能抽奖与保底系统
+         ========================================================= */
+      function pickReward() {
+        state.spinCount += 1;
+
+        const uncollectedAll = REWARDS.filter(function (r) {
+          return state.collected.indexOf(r.id) === -1;
+        });
+
+        if (uncollectedAll.length === 0) {
+          return REWARDS[Math.floor(Math.random() * REWARDS.length)];
+        }
+
+        // 第 1 抽必出《豆芽惩罚令》
+        if (state.spinCount === 1 && state.collected.indexOf('n1') === -1) {
+          return REWARDS.find(function (r) { return r.id === 'n1'; });
+        }
+        // 第 2 抽必出《免吃豆芽豁免券》
+        if (state.spinCount === 2 && state.collected.indexOf('sr1') === -1) {
+          return REWARDS.find(function (r) { return r.id === 'sr1'; });
+        }
+        // 第 4 抽必出 SSR 1《无豆芽圣诞大餐钦点券》
+        if (state.spinCount === 4 && state.collected.indexOf('ssr1') === -1) {
+          return REWARDS.find(function (r) { return r.id === 'ssr1'; });
+        }
+        // 第 8 抽必出 SSR 2《雨天专属撑伞券》
+        if (state.spinCount === 8 && state.collected.indexOf('ssr2') === -1) {
+          return REWARDS.find(function (r) { return r.id === 'ssr2'; });
+        }
+
+        const nonGuaranteedSSR = uncollectedAll.filter(function (r) {
+          return r.tier !== 'SSR';
+        });
+        if (nonGuaranteedSSR.length > 0 && state.spinCount < 8) {
+          return nonGuaranteedSSR[Math.floor(Math.random() * nonGuaranteedSSR.length)];
+        }
+
+        return uncollectedAll[Math.floor(Math.random() * uncollectedAll.length)];
+      }
+
+      /* =========================================================
+         7. 扭蛋完整交互流程
+         ========================================================= */
+      function startSpin() {
+        if (isSpinning) return;
+        isSpinning = true;
+        spinBtn.disabled = true;
+
+        SoundFX.playKnobClick();
+        SoundFX.playTumble();
+        knobHandle.classList.add('spinning');
+        machineWrapper.classList.add('shaking');
+        glassGlobe.classList.add('tumbling');
+        showSpeech('咕噜咕噜~ 专属圣诞惊喜正在掉落！');
+
+        const capsuleColor = CAPSULE_COLORS[Math.floor(Math.random() * CAPSULE_COLORS.length)];
+        currentReward = pickReward();
+        if (state.collected.indexOf(currentReward.id) === -1) {
+          state.collected.push(currentReward.id);
+        }
+        saveState();
+        updateBagUI();
+
+        setTimeout(function () {
+          SoundFX.playDrop();
+          droppingCapsule.style.background = capsuleColor;
+          droppingCapsule.classList.remove('drop');
+          void droppingCapsule.offsetWidth;
+          droppingCapsule.classList.add('drop');
+        }, 480);
+
+        setTimeout(function () {
+          knobHandle.classList.remove('spinning');
+          machineWrapper.classList.remove('shaking');
+          glassGlobe.classList.remove('tumbling');
+
+          bigCapsuleTop.style.background = capsuleColor;
+          bigCapsule.classList.remove('cracking');
+          capsuleStage.classList.remove('hidden');
+          cardStage.classList.add('hidden');
+          gachaModal.classList.add('open');
+        }, 950);
+      }
+
+      function openCapsule() {
+        if (bigCapsule.classList.contains('cracking') || !currentReward) return;
+        SoundFX.playPop();
+        bigCapsule.classList.add('cracking');
+
+        if (currentReward.tier === 'SSR') {
+          triggerFireworksShow();
+        } else {
+          triggerBurst(canvas.width / 2, canvas.height / 2, 46);
+        }
+
+        setTimeout(function () {
+          capsuleStage.classList.add('hidden');
+          renderRewardCard(currentReward);
+          cardStage.classList.remove('hidden');
+          SoundFX.playReveal(currentReward.tier);
+        }, 320);
+      }
+
+      function renderRewardCard(item) {
+        rewardCard.className = 'reward-card card-tier-' + item.tier;
+        const badgeStyle =
+          item.tier === 'SSR'
+            ? 'background:linear-gradient(90deg,#f7d983,#fff3bf);color:#4a1816;'
+            : item.tier === 'SR'
+            ? 'background:#b854a6;color:#fff;'
+            : 'background:#c83244;color:#fff;';
+
+        const circleBg = item.tier === 'SSR' ? 'rgba(247,217,131,0.18)' : 'rgba(255,255,255,0.72)';
+        const tagBg = item.tier === 'SSR' ? 'rgba(255,255,255,0.14)' : 'rgba(0,0,0,0.07)';
+        const ssrStamp = item.tier === 'SSR'
+          ? '<div class="ssr-stamp">✨ SSR 鎏金特权 · 截屏即可找我兑现 ✨</div>'
+          : '';
+
+        rewardCard.innerHTML =
+          '<div class="card-badge" style="' + badgeStyle + '">' + item.tierLabel + '</div>' +
+          '<div class="card-emoji-circle" style="background:' + circleBg + ';border:2px solid ' + item.accent + '66;">' + item.emoji + '</div>' +
+          '<h3 class="card-title">' + item.title + '</h3>' +
+          '<p class="card-desc">' + item.desc + '</p>' +
+          '<div class="card-tag" style="background:' + tagBg + ';">' + item.tag + '</div>' +
+          ssrStamp;
+      }
+
+      function closeRewardModal() {
+        gachaModal.classList.remove('open');
+        droppingCapsule.classList.remove('drop');
+        isSpinning = false;
+        spinBtn.disabled = false;
+      }
+
+      /* =========================================================
+         8. Hui Yi 的礼物袋
+         ========================================================= */
+      function updateBagUI() {
+        const count = state.collected.length;
+        bagCount.textContent = '(' + count + '/' + REWARDS.length + ')';
+        bagProgressText.textContent = '已收集 ' + count + ' / ' + REWARDS.length + ' 份专属惊喜';
+        bagProgressBar.style.width = ((count / REWARDS.length) * 100) + '%';
+
+        bagGrid.innerHTML = REWARDS.map(function (item) {
+          const owned = state.collected.indexOf(item.id) !== -1;
+          if (!owned) {
+            return (
+              '<div class="bag-slot locked">' +
+              '<span class="bag-slot-emoji" style="opacity:0.4;">❓</span>' +
+              '<span class="bag-slot-name">' + (item.tier === 'SSR' ? '隐藏款' : '未解锁') + '</span>' +
+              '</div>'
+            );
+          }
+          return (
+            '<button type="button" class="bag-slot owned tier-' + item.tier + '" data-view-id="' + item.id + '">' +
+            '<span class="bag-slot-emoji">' + item.emoji + '</span>' +
+            '<span class="bag-slot-name">' + item.title + '</span>' +
+            '</button>'
+          );
+        }).join('');
+
+        bagGrid.querySelectorAll('[data-view-id]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            const id = btn.getAttribute('data-view-id');
+            const item = REWARDS.find(function (r) { return r.id === id; });
+            if (!item) return;
+            bagModal.classList.remove('open');
+            capsuleStage.classList.add('hidden');
+            renderRewardCard(item);
+            cardStage.classList.remove('hidden');
+            gachaModal.classList.add('open');
+            if (item.tier === 'SSR') triggerFireworksShow();
+            SoundFX.playReveal(item.tier);
+          });
+        });
+      }
+
+      /* =========================================================
+         9. 4 个“贪心鬼”神秘礼盒
+         ========================================================= */
+      function renderGiftBoxes() {
+        giftBoxesGrid.innerHTML = state.giftOrder.map(function (prankId, idx) {
+          const theme = GIFT_THEMES[idx];
+          const prank = PRANKS.find(function (p) { return p.id === prankId; });
+          const isOpened = state.openedGifts.indexOf(idx) !== -1;
+
+          return (
+            '<button type="button" class="gift-box-btn ' + (isOpened ? 'opened' : '') + '" data-gift-index="' + idx + '" aria-label="' + theme.name + '">' +
+            '<svg class="gift-svg" viewBox="0 0 64 64">' +
+            '<rect x="11" y="25" width="42" height="31" rx="5" fill="' + theme.box + '" stroke="' + theme.stroke + '" stroke-width="2"/>' +
+            '<rect x="28" y="25" width="8" height="31" fill="' + theme.ribbon + '"/>' +
+            '<g class="gift-lid">' +
+            '<rect x="8" y="17" width="48" height="10" rx="3.5" fill="' + theme.lid + '" stroke="' + theme.stroke + '" stroke-width="2"/>' +
+            '<rect x="28" y="17" width="8" height="10" fill="' + theme.ribbon + '"/>' +
+            '<path d="M32 17 C24 6, 13 9, 19 17 Z" fill="' + theme.ribbon + '" stroke="' + theme.stroke + '" stroke-width="1.3"/>' +
+            '<path d="M32 17 C40 6, 51 9, 45 17 Z" fill="' + theme.ribbon + '" stroke="' + theme.stroke + '" stroke-width="1.3"/>' +
+            '<circle cx="32" cy="16" r="3" fill="' + theme.stroke + '"/>' +
+            '</g>' +
+            '</svg>' +
+            '<span class="gift-label">' + (isOpened ? prank.shortLabel : '神秘礼盒') + '</span>' +
+            '</button>'
+          );
+        }).join('');
+
+        if (state.openedGifts.length >= 4) {
+          greedyAchievement.classList.remove('hidden');
+        } else {
+          greedyAchievement.classList.add('hidden');
+        }
+
+        giftBoxesGrid.querySelectorAll('.gift-box-btn').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            handleGiftBoxClick(Number(btn.getAttribute('data-gift-index')), btn);
+          });
+        });
+      }
+
+      function handleGiftBoxClick(idx, btnEl) {
+        const prankId = state.giftOrder[idx];
+        const prank = PRANKS.find(function (p) { return p.id === prankId; });
+        if (!prank) return;
+
+        if (state.openedGifts.indexOf(idx) !== -1) {
+          SoundFX.playUI();
+          openPrankModal(prank);
+          return;
+        }
+
+        btnEl.classList.add('shaking');
+        SoundFX.playGiftShake();
+        if (navigator.vibrate) {
+          try { navigator.vibrate([40, 30, 60]); } catch (e) {}
+        }
+
+        const rect = btnEl.getBoundingClientRect();
+        triggerEmojiBurst(rect.left + rect.width / 2, rect.top + rect.height / 2);
+
+        setTimeout(function () {
+          btnEl.classList.remove('shaking');
+          SoundFX.playGiftPop();
+          SoundFX.playPrank();
+          const wasAllOpened = state.openedGifts.length >= 4;
+          if (state.openedGifts.indexOf(idx) === -1) {
+            state.openedGifts.push(idx);
+          }
+          saveState();
+          renderGiftBoxes();
+          if (!wasAllOpened && state.openedGifts.length >= 4) {
+            setTimeout(function () { SoundFX.playAchievement(); }, 900);
+          }
+          openPrankModal(prank);
+        }, 420);
+      }
+
+      function openPrankModal(prank) {
+        prankCard.innerHTML =
+          '<div class="prank-pill">😈 抓到一只贪心鬼！</div>' +
+          '<p class="prank-tease">扭蛋还不够，连底下的盒子都要拆？善良的大傻瓜，接受惩罚吧！</p>' +
+          '<div class="prank-box">' +
+          '<div class="prank-emoji">' + prank.emoji + '</div>' +
+          '<h3 class="prank-title">' + prank.title + '</h3>' +
+          '<p class="prank-desc">' + prank.desc + '</p>' +
+          '</div>' +
+          '<button id="close-prank-btn" class="btn-prank-ok" type="button">我是贪心鬼，我认罚 😭</button>';
+
+        prankModal.classList.add('open');
+        const closeBtn = document.getElementById('close-prank-btn');
+        if (closeBtn) {
+          closeBtn.addEventListener('click', function () {
+            SoundFX.playUI();
+            prankModal.classList.remove('open');
+          });
+        }
+      }
+
+      /* =========================================================
+         9.5 一键重玩游戏（重置全部进度，保持圣诞音乐播放）
+         ========================================================= */
+      function resetGame() {
+        SoundFX.playReset();
+
+        resetGameBtn.classList.remove('spinning');
+        void resetGameBtn.offsetWidth;
+        resetGameBtn.classList.add('spinning');
+        setTimeout(function () {
+          resetGameBtn.classList.remove('spinning');
+        }, 580);
+
+        state.collected = [];
+        state.spinCount = 0;
+        state.biteCount = 0;
+        state.openedGifts = [];
+        state.giftOrder = shufflePrankIds();
+        saveState();
+
+        isSpinning = false;
+        currentReward = null;
+        biteQuoteIndex = 0;
+        spinBtn.disabled = false;
+        knobHandle.classList.remove('spinning');
+        machineWrapper.classList.remove('shaking');
+        glassGlobe.classList.remove('tumbling');
+        droppingCapsule.classList.remove('drop');
+        bigCapsule.classList.remove('cracking');
+
+        gachaModal.classList.remove('open');
+        bagModal.classList.remove('open');
+        prankModal.classList.remove('open');
+
+        updateBagUI();
+        updateBiteCounterUI();
+        renderGiftBoxes();
+        showSpeech('✨ 游戏已重置，重新开启圣诞惊喜吧！');
+      }
+
+      /* =========================================================
+         10. 事件绑定
+         ========================================================= */
+      spinBtn.addEventListener('click', startSpin);
+      knobPlate.addEventListener('click', startSpin);
+      knobPlate.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' || e.key === ' ') startSpin();
+      });
+
+      capsuleStage.addEventListener('click', openCapsule);
+      closeRewardBtn.addEventListener('click', function () {
+        SoundFX.playUI();
+        closeRewardModal();
+      });
+
+      bagBtn.addEventListener('click', function () {
+        SoundFX.playUI();
+        updateBagUI();
+        bagModal.classList.add('open');
+      });
+      closeBagBtn.addEventListener('click', function () {
+        SoundFX.playUI();
+        bagModal.classList.remove('open');
+      });
+      bagModal.addEventListener('click', function (e) {
+        if (e.target === bagModal) {
+          SoundFX.playUI();
+          bagModal.classList.remove('open');
+        }
+      });
+      prankModal.addEventListener('click', function (e) {
+        if (e.target === prankModal) {
+          SoundFX.playUI();
+          prankModal.classList.remove('open');
+        }
+      });
+
+      resetGameBtn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        resetGame();
+      });
+
+      musicToggle.addEventListener('click', function (e) {
+        e.stopPropagation();
+        SoundFX.toggleBgm();
+        updateMusicUI();
+      });
+
+      trackSwitch.addEventListener('click', function (e) {
+        e.stopPropagation();
+        SoundFX.playUI();
+        SoundFX.nextTrack();
+        updateMusicUI();
+      });
+
+      /* =========================================================
+         11. Canvas 多层飘雪 + 星尘 + 礼花烟花 + 贪心鬼粒子
+         ========================================================= */
+      const canvas = document.getElementById('fx-canvas');
+      const ctx = canvas ? canvas.getContext('2d') : null;
+      let snowflakes = [];
+      let stardust = [];
+      let bursts = [];
+      let emojiBursts = [];
+
+      function resizeCanvas() {
+        if (!canvas) return;
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+      }
+
+      function initParticles() {
+        if (!canvas) return;
+        const snowCount = Math.min(90, Math.max(50, Math.floor(window.innerWidth / 6)));
+        snowflakes = [];
+        for (let i = 0; i < snowCount; i++) {
+          const depth = Math.random();
+          snowflakes.push({
+            x: Math.random() * canvas.width,
+            y: Math.random() * canvas.height,
+            r: 1.2 + depth * 2.8,
+            speedY: 0.45 + depth * 1.1,
+            swayAmp: 0.3 + depth * 0.65,
+            phase: Math.random() * Math.PI * 2,
+            alpha: 0.35 + depth * 0.55
+          });
+        }
+
+        const starCount = Math.min(44, Math.max(24, Math.floor(window.innerWidth / 15)));
+        stardust = [];
+        for (let j = 0; j < starCount; j++) {
+          stardust.push({
+            x: Math.random() * canvas.width,
+            y: Math.random() * canvas.height * 0.78,
+            r: Math.random() * 1.7 + 0.8,
+            phase: Math.random() * Math.PI * 2,
+            speed: Math.random() * 0.03 + 0.015
+          });
+        }
+      }
+
+      function triggerBurst(cx, cy, count) {
+        const colors = ['#ffe58f', '#ff7588', '#7ef0bd', '#ffc278', '#e3b3ff', '#ffffff'];
+        const total = count || 42;
+        for (let i = 0; i < total; i++) {
+          const angle = Math.random() * Math.PI * 2;
+          const speed = Math.random() * 6.5 + 2.2;
+          bursts.push({
+            x: cx,
+            y: cy,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed - 2.2,
+            size: Math.random() * 4.5 + 2.5,
+            color: colors[Math.floor(Math.random() * colors.length)],
+            life: 1,
+            decay: Math.random() * 0.014 + 0.011
+          });
+        }
+      }
+
+      function triggerFireworksShow() {
+        if (!canvas) return;
+        triggerBurst(canvas.width * 0.5, canvas.height * 0.45, 65);
+        SoundFX.playFirework(0);
+        setTimeout(function () {
+          triggerBurst(canvas.width * 0.25, canvas.height * 0.32, 46);
+          SoundFX.playFirework(0);
+        }, 220);
+        setTimeout(function () {
+          triggerBurst(canvas.width * 0.75, canvas.height * 0.34, 46);
+          SoundFX.playFirework(0);
+        }, 440);
+        setTimeout(function () {
+          triggerBurst(canvas.width * 0.5, canvas.height * 0.26, 52);
+          SoundFX.playFirework(0);
+        }, 680);
+      }
+
+      function triggerEmojiBurst(cx, cy) {
+        const icons = ['😈', '❓', '😜', '💥', '💸'];
+        for (let i = 0; i < 14; i++) {
+          const angle = -Math.PI * Math.random();
+          const speed = Math.random() * 5 + 2.5;
+          emojiBursts.push({
+            x: cx,
+            y: cy,
+            vx: Math.cos(angle) * speed * (Math.random() > 0.5 ? 1 : -1),
+            vy: Math.sin(angle) * speed - 2.5,
+            text: icons[Math.floor(Math.random() * icons.length)],
+            size: Math.random() * 8 + 15,
+            life: 1,
+            decay: 0.018
+          });
+        }
+      }
+
+      function animateFX() {
+        if (!ctx || !canvas) return;
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        for (let s = 0; s < stardust.length; s++) {
+          const st = stardust[s];
+          st.phase += st.speed;
+          const a = 0.2 + 0.65 * (0.5 + 0.5 * Math.sin(st.phase));
+          ctx.beginPath();
+          ctx.arc(st.x, st.y, st.r, 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(255, 232, 163, ' + a + ')';
+          ctx.fill();
+        }
+
+        for (let f = 0; f < snowflakes.length; f++) {
+          const sf = snowflakes[f];
+          sf.phase += 0.014;
+          sf.y += sf.speedY;
+          sf.x += Math.sin(sf.phase) * sf.swayAmp;
+
+          if (sf.y > canvas.height + 10) {
+            sf.y = -10;
+            sf.x = Math.random() * canvas.width;
+          }
+          if (sf.x > canvas.width + 10) sf.x = -10;
+          if (sf.x < -10) sf.x = canvas.width + 10;
+
+          ctx.beginPath();
+          ctx.arc(sf.x, sf.y, sf.r, 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(255, 252, 245, ' + sf.alpha + ')';
+          ctx.fill();
+        }
+
+        for (let i = bursts.length - 1; i >= 0; i--) {
+          const p = bursts[i];
+          p.x += p.vx;
+          p.y += p.vy;
+          p.vy += 0.11;
+          p.life -= p.decay;
+          if (p.life <= 0) {
+            bursts.splice(i, 1);
+            continue;
+          }
+          ctx.save();
+          ctx.globalAlpha = p.life;
+          ctx.fillStyle = p.color;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.size * 0.6, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        for (let k = emojiBursts.length - 1; k >= 0; k--) {
+          const ep = emojiBursts[k];
+          ep.x += ep.vx;
+          ep.y += ep.vy;
+          ep.vy += 0.14;
+          ep.life -= ep.decay;
+          if (ep.life <= 0) {
+            emojiBursts.splice(k, 1);
+            continue;
+          }
+          ctx.save();
+          ctx.globalAlpha = ep.life;
+          ctx.font = ep.size + 'px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(ep.text, ep.x, ep.y);
+          ctx.restore();
+        }
+
+        requestAnimationFrame(animateFX);
+      }
+
+      window.addEventListener('resize', function () {
+        resizeCanvas();
+        initParticles();
+      });
+
+      // 初始化启动
+      resizeCanvas();
+      initParticles();
+      updateBagUI();
+      updateBiteCounterUI();
+      updateMusicUI();
+      renderGiftBoxes();
+      animateFX();
+    })();
+  </scr
